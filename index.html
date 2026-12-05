@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090d">
+<title>INDIE MUSIC — Player</title>
+<style>
+:root{color-scheme:dark;--bg:#09090d;--panel:#15151d;--muted:#9292a2;--text:#f6f5fb;--accent:#a78bfa;--accent2:#7c3aed}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#30204a 0%,#111019 38%,var(--bg) 75%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);display:flex;justify-content:center}
+.app{width:min(100%,480px);min-height:100vh;padding:24px 22px 34px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;margin:5px 0 26px}
+.brand{font-size:14px;font-weight:800;letter-spacing:.19em}.brand span{color:var(--accent)}
+.pill{font-size:10px;color:#d8caff;border:1px solid #59447d;background:#241b34;padding:7px 10px;border-radius:99px;letter-spacing:.1em}
+.cover-wrap{position:relative;margin:0 auto;width:min(82vw,350px);aspect-ratio:1;border-radius:23px;overflow:hidden;box-shadow:0 25px 75px #000a,0 0 45px #8b5cf633}
+.cover{width:100%;height:100%;object-fit:cover;display:block}
+.track{text-align:center;margin:28px 0 22px}.track h1{font-size:25px;margin:0 0 8px;font-weight:750;letter-spacing:.01em}.track p{margin:0;color:var(--muted);font-size:14px}
+.progress{margin:0 2px}.range{width:100%;accent-color:var(--accent);cursor:pointer;height:4px}
+.times{display:flex;justify-content:space-between;color:#9693a4;font-size:11px;margin-top:7px;font-variant-numeric:tabular-nums}
+.controls{display:flex;align-items:center;justify-content:center;gap:26px;margin:24px 0 20px}
+button{border:0;color:inherit;background:transparent;cursor:pointer;display:grid;place-items:center;padding:7px}
+button:focus-visible{outline:2px solid var(--accent);border-radius:12px}
+.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sub{color:#aaa6b8}.active{color:var(--accent)}
+.play{width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,#b59aff,#7442d5);box-shadow:0 8px 28px #8b5cf655;color:white}
+.play .icon{width:27px;height:27px;stroke-width:2.2}
+.tools{display:flex;align-items:center;justify-content:space-between;margin:7px 2px 25px}
+.tool-btn{color:#a8a5b4}.tool-btn .icon{width:19px;height:19px}
+.volume{display:flex;align-items:center;gap:9px;width:112px}.volume input{width:76px;accent-color:var(--accent)}
+.queue{margin-top:auto;background:#15151d;border:1px solid #292735;border-radius:18px;padding:15px 16px}
+.queue-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.queue-head strong{font-size:13px}.queue-head span{font-size:11px;color:var(--muted)}
+.song{display:flex;align-items:center;gap:12px}
+.mini{width:43px;height:43px;object-fit:cover;border-radius:8px}
+.song-info{min-width:0;flex:1}.song-info b{display:block;font-size:13px}.song-info small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.song-tag{font-size:10px;color:#c8b5ff;background:#2a2140;border-radius:20px;padding:6px 9px}
+.note{text-align:center;color:#777486;font-size:10px;line-height:1.5;margin:15px 10px 0}
+@media(min-height:850px){.app{padding-top:34px}.cover-wrap{width:min(78vw,370px)}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">INDIE <span>MUSIC</span></div>
+    <div class="pill">YOUR MUSIC SPACE</div>
+  </header>
+
+  <div class="cover-wrap"><img class="cover" src="cover.jpg" alt="SEVAK — Айда cover"></div>
+
+  <section class="track">
+    <h1>Айда</h1>
+    <p>SEVAK</p>
+  </section>
+
+  <section class="progress">
+    <input id="seek" class="range" type="range" min="0" max="1000" value="0" aria-label="Seek">
+    <div class="times"><span id="current">0:00</span><span id="duration">0:00</span></div>
+  </section>
+
+  <section class="controls">
+    <button id="shuffle" class="sub" aria-label="Shuffle" title="Shuffle">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20l17-17M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+    </button>
+    <button id="prev" class="sub" aria-label="Previous">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></svg>
+    </button>
+    <button id="play" class="play" aria-label="Play">
+      <svg id="playIcon" class="icon" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button id="next" class="sub" aria-label="Next">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4ZM19 5v14"/></svg>
+    </button>
+    <button id="repeat" class="sub" aria-label="Repeat" title="Repeat">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/></svg>
+    </button>
+  </section>
+
+  <section class="tools">
+    <button class="tool-btn" id="like" aria-label="Like">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+    </button>
+    <button class="tool-btn" id="list" aria-label="Queue">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+    <div class="volume">
+      <svg class="icon sub" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="Volume">
+    </div>
+  </section>
+
+  <section class="queue" id="queue">
+    <div class="queue-head"><strong>NOW PLAYING</strong><span>01 TRACK</span></div>
+    <div class="song">
+      <img class="mini" src="cover.jpg" alt="">
+      <div class="song-info"><b>Айда</b><small>SEVAK · Single</small></div>
+      <span class="song-tag">YOUR TRACK</span>
+    </div>
+  </section>
+  <p class="note">INDIE MUSIC · A place for music discovery<br>Demo player — your audio stays in this folder.</p>
+  <audio id="audio" preload="metadata" src="aida.mp3"></audio>
+</main>
+<script>
+const audio=document.getElementById('audio');
+const play=document.getElementById('play');
+const playIcon=document.getElementById('playIcon');
+const seek=document.getElementById('seek');
+const current=document.getElementById('current');
+const duration=document.getElementById('duration');
+const repeat=document.getElementById('repeat');
+const shuffle=document.getElementById('shuffle');
+const fmt=s=>{if(!Number.isFinite(s))return '0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0')};
+function updatePlay(){playIcon.innerHTML=audio.paused?'<path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/>':'<path d="M7 4h4v16H7zM15 4h4v16h-4z" fill="currentColor" stroke="none"/>'}
+play.addEventListener('click',()=>{if(audio.paused)audio.play().catch(()=>{});else audio.pause()});
+audio.addEventListener('play',updatePlay);audio.addEventListener('pause',updatePlay);
+audio.addEventListener('loadedmetadata',()=>{duration.textContent=fmt(audio.duration)});
+audio.addEventListener('timeupdate',()=>{current.textContent=fmt(audio.currentTime);if(audio.duration)seek.value=audio.currentTime/audio.duration*1000});
+seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
+document.getElementById('volume').addEventListener('input',e=>audio.volume=Number(e.target.value));
+document.getElementById('prev').addEventListener('click',()=>{audio.currentTime=0});
+document.getElementById('next').addEventListener('click',()=>{audio.currentTime=0;audio.play().catch(()=>{})});
+let repeatOn=false;repeat.addEventListener('click',()=>{repeatOn=!repeatOn;audio.loop=repeatOn;repeat.classList.toggle('active',repeatOn)});
+let shuffleOn=false;shuffle.addEventListener('click',()=>{shuffleOn=!shuffleOn;shuffle.classList.toggle('active',shuffleOn)});
+document.getElementById('like').addEventListener('click',e=>{e.currentTarget.classList.toggle('active')});
+document.getElementById('list').addEventListener('click',()=>document.getElementById('queue').scrollIntoView({behavior:'smooth',block:'center'}));
+audio.volume=.8;
+</script>
+</body>
+</html>
