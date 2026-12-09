@@ -2,128 +2,290 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#09090d">
-<title>INDIE MUSIC — Player</title>
+<title>INDIE MUSIC — Your music space</title>
 <style>
-:root{color-scheme:dark;--bg:#09090d;--panel:#15151d;--muted:#9292a2;--text:#f6f5fb;--accent:#a78bfa;--accent2:#7c3aed}
+:root{color-scheme:dark;--bg:#09090e;--panel:#13131b;--panel2:#191923;--line:#292936;--text:#f6f4fb;--muted:#9693a5;--purple:#a78bfa;--purple2:#7444d4;--green:#b7f3d0}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#30204a 0%,#111019 38%,var(--bg) 75%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);display:flex;justify-content:center}
-.app{width:min(100%,480px);min-height:100vh;padding:24px 22px 34px;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between;margin:5px 0 26px}
-.brand{font-size:14px;font-weight:800;letter-spacing:.19em}.brand span{color:var(--accent)}
-.pill{font-size:10px;color:#d8caff;border:1px solid #59447d;background:#241b34;padding:7px 10px;border-radius:99px;letter-spacing:.1em}
-.cover-wrap{position:relative;margin:0 auto;width:min(82vw,350px);aspect-ratio:1;border-radius:23px;overflow:hidden;box-shadow:0 25px 75px #000a,0 0 45px #8b5cf633}
-.cover{width:100%;height:100%;object-fit:cover;display:block}
-.track{text-align:center;margin:28px 0 22px}.track h1{font-size:25px;margin:0 0 8px;font-weight:750;letter-spacing:.01em}.track p{margin:0;color:var(--muted);font-size:14px}
-.progress{margin:0 2px}.range{width:100%;accent-color:var(--accent);cursor:pointer;height:4px}
-.times{display:flex;justify-content:space-between;color:#9693a4;font-size:11px;margin-top:7px;font-variant-numeric:tabular-nums}
-.controls{display:flex;align-items:center;justify-content:center;gap:26px;margin:24px 0 20px}
-button{border:0;color:inherit;background:transparent;cursor:pointer;display:grid;place-items:center;padding:7px}
-button:focus-visible{outline:2px solid var(--accent);border-radius:12px}
-.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sub{color:#aaa6b8}.active{color:var(--accent)}
-.play{width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,#b59aff,#7442d5);box-shadow:0 8px 28px #8b5cf655;color:white}
-.play .icon{width:27px;height:27px;stroke-width:2.2}
-.tools{display:flex;align-items:center;justify-content:space-between;margin:7px 2px 25px}
-.tool-btn{color:#a8a5b4}.tool-btn .icon{width:19px;height:19px}
-.volume{display:flex;align-items:center;gap:9px;width:112px}.volume input{width:76px;accent-color:var(--accent)}
-.queue{margin-top:auto;background:#15151d;border:1px solid #292735;border-radius:18px;padding:15px 16px}
-.queue-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
-.queue-head strong{font-size:13px}.queue-head span{font-size:11px;color:var(--muted)}
-.song{display:flex;align-items:center;gap:12px}
-.mini{width:43px;height:43px;object-fit:cover;border-radius:8px}
-.song-info{min-width:0;flex:1}.song-info b{display:block;font-size:13px}.song-info small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
-.song-tag{font-size:10px;color:#c8b5ff;background:#2a2140;border-radius:20px;padding:6px 9px}
-.note{text-align:center;color:#777486;font-size:10px;line-height:1.5;margin:15px 10px 0}
-@media(min-height:850px){.app{padding-top:34px}.cover-wrap{width:min(78vw,370px)}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button{color:inherit;cursor:pointer}
+.app{min-height:100vh;padding-bottom:112px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh;max-width:1600px;margin:auto}
+.sidebar{padding:28px 18px;background:#0d0d13;border-right:1px solid #20202a;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.logo{font-size:17px;font-weight:900;letter-spacing:.16em;padding:4px 10px 36px}.logo span{color:var(--purple)}
+.nav-label{font-size:10px;letter-spacing:.18em;color:#777486;padding:0 11px 10px}
+.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;text-align:left;padding:12px 11px;border-radius:11px;color:#aaa7b8;font-size:13px;display:flex;gap:12px;align-items:center}
+.nav button:hover,.nav button.active{background:#211a30;color:#e8dcff}
+.nav .ico{width:18px;text-align:center;font-size:16px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid #242430;padding:18px 10px 0;color:#777486;font-size:11px;line-height:1.6}
+main{min-width:0;padding:28px clamp(18px,4vw,54px) 50px}
+.topbar{display:flex;align-items:center;gap:16px;margin-bottom:32px}
+.search{flex:1;max-width:620px;position:relative}
+.search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:#14141c;color:var(--text);padding:0 16px 0 43px;outline:none}
+.search input:focus{border-color:#7655b6;box-shadow:0 0 0 3px #8b5cf51c}
+.search:before{content:"⌕";position:absolute;left:16px;top:7px;font-size:25px;color:#aaa}
+.top-pill{margin-left:auto;border:1px solid #51406d;color:#d9c8ff;background:#211a30;border-radius:99px;padding:9px 13px;font-size:10px;letter-spacing:.12em;white-space:nowrap}
+.mobile-logo{display:none;font-weight:900;letter-spacing:.12em}
+h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.04em;margin:0 0 8px}
+.subhead{color:var(--muted);font-size:13px;margin:0}
+.hero{min-height:260px;border-radius:24px;overflow:hidden;padding:34px;display:flex;align-items:center;position:relative;background:radial-gradient(circle at 80% 40%,#6f46a7 0,#34214e 28%,#1b1727 58%,#15131d 100%);border:1px solid #3a2d4c;margin:26px 0 38px}
+.hero:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;right:7%;top:50%;transform:translateY(-50%);background:linear-gradient(145deg,#c3a5ff,#6840a8);opacity:.14;filter:blur(2px)}
+.hero-copy{position:relative;z-index:1;max-width:520px}
+.eyebrow{font-size:10px;letter-spacing:.2em;color:#d8c5ff;font-weight:700;margin-bottom:14px}
+.hero h2{font-size:clamp(30px,4vw,48px);line-height:1.03;letter-spacing:-.05em;margin:0 0 12px}
+.hero p{color:#d0c8dc;font-size:14px;line-height:1.6;max-width:420px;margin:0 0 22px}
+.primary{border:0;background:linear-gradient(135deg,#b69aff,#7444d4);padding:12px 20px;border-radius:99px;font-weight:750;color:white;box-shadow:0 8px 25px #7c3aed44}
+.hero-art{position:absolute;right:10%;width:190px;height:190px;border-radius:28px;transform:rotate(8deg);overflow:hidden;box-shadow:0 25px 65px #0009;border:1px solid #ffffff25;z-index:1}
+.hero-art img{width:100%;height:100%;object-fit:cover}
+.section{margin:0 0 38px}
+.section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:17px}
+.section-head h2{font-size:19px;letter-spacing:-.025em;margin:0}
+.section-head span{font-size:11px;color:var(--muted)}
+.genre-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.genre{min-height:90px;border-radius:16px;padding:17px;display:flex;align-items:end;font-weight:750;font-size:14px;letter-spacing:-.02em;border:1px solid #ffffff10;background:linear-gradient(135deg,#382b52,#1a1724)}
+.genre:nth-child(2){background:linear-gradient(135deg,#24454b,#172126)}
+.genre:nth-child(3){background:linear-gradient(135deg,#55313c,#24171f)}
+.genre:nth-child(4){background:linear-gradient(135deg,#34405e,#191d2c)}
+.track-card{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);background:#13131b;border-radius:16px;max-width:560px}
+.track-card img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.track-meta{flex:1;min-width:0}.track-meta b{display:block;font-size:14px}.track-meta small{display:block;color:var(--muted);margin-top:5px;font-size:12px}
+.track-play{width:42px;height:42px;border:0;border-radius:50%;background:#2c2140;color:#e4d7ff;font-size:17px}
+.artist-panel{border:1px solid var(--line);background:linear-gradient(120deg,#17151f,#111119);border-radius:18px;padding:20px;display:flex;align-items:center;gap:15px;max-width:560px}
+.artist-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#b69aff,#54338d);font-weight:900}
+.artist-panel b{font-size:14px}.artist-panel p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.empty{border:1px dashed #393644;border-radius:16px;padding:22px;color:var(--muted);font-size:13px;line-height:1.6}
+.view{display:none}.view.active{display:block}
+.flow-hero{position:relative;overflow:hidden;min-height:350px;padding:clamp(25px,5vw,48px);border-radius:26px;border:1px solid #48365f;background:radial-gradient(circle at 78% 45%,#794dc0 0,#382451 30%,#1d1729 65%,#12111a 100%);margin:25px 0 34px}
+.flow-brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;font-weight:800;margin-bottom:34px;color:#e9ddff}
+.flow-brand b{color:#c2a6ff}
+.flow-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#ffffff17;border:1px solid #ffffff35;font-size:22px}
+.flow-hero h1{max-width:480px;font-size:clamp(34px,5vw,58px);line-height:1.02;margin:0 0 14px}
+.flow-sub{max-width:450px;line-height:1.7;margin-bottom:25px;color:#d0c8dc}
+.flow-visual{position:absolute;right:8%;top:50%;transform:translateY(-50%);height:170px;display:flex;align-items:center;gap:9px;opacity:.65}
+.flow-visual span{font-size:62px;color:#e7d9ff}.flow-visual b{font-size:78px;color:#d5baff;text-shadow:0 0 35px #c09aff}.flow-visual i{display:block;width:5px;border-radius:9px;background:#c9adff;height:45px;box-shadow:0 0 15px #b78aff}.flow-visual i:last-of-type{height:90px}
+.flow-moods{display:flex;gap:9px;flex-wrap:wrap}
+.mood{border:1px solid #393443;background:#17151f;color:#c8c3d2;border-radius:99px;padding:10px 16px;font-size:12px}
+.mood.active,.mood:hover{background:#33234b;border-color:#8b68c5;color:#f0e7ff}
+.flow-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+@media(max-width:600px){.flow-hero{min-height:340px;padding:23px 20px}.flow-visual{right:5%;top:auto;bottom:20px;transform:none;height:90px;opacity:.42}.flow-visual span{font-size:38px}.flow-visual b{font-size:48px}.flow-visual i{height:25px}.flow-visual i:last-of-type{height:48px}.flow-sub{max-width:90%}}
+.results{display:grid;gap:10px;margin-top:20px}
+.bottom-player{position:fixed;z-index:5;bottom:0;left:0;right:0;background:#111119f2;backdrop-filter:blur(18px);border-top:1px solid #302d3b;padding:12px 24px;display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.3fr) minmax(120px,1fr);align-items:center;gap:20px}
+.now{display:flex;align-items:center;gap:11px;min-width:0}.now img{width:46px;height:46px;object-fit:cover;border-radius:8px}.now b{font-size:12px;display:block}.now small{font-size:10px;color:var(--muted);display:block;margin-top:4px}
+.player-center{display:grid;gap:7px;max-width:480px;width:100%;justify-self:center}
+.player-controls{display:flex;justify-content:center;align-items:center;gap:20px}
+.player-controls button{border:0;background:none;color:#c9c5d2;font-size:17px}
+.player-controls .main-play{width:35px;height:35px;border-radius:50%;background:#a78bfa;color:#17111f;font-size:15px}
+.timeline{display:flex;align-items:center;gap:9px;color:#898596;font-size:9px;font-variant-numeric:tabular-nums}
+.timeline input{flex:1;min-width:0;accent-color:var(--purple);height:3px}
+.player-extra{text-align:right;color:#9693a5;font-size:11px}
+.toast{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);background:#292236;border:1px solid #574477;padding:10px 15px;border-radius:99px;font-size:12px;display:none;z-index:9}
+@media(max-width:850px){.layout{grid-template-columns:75px minmax(0,1fr)}.sidebar{padding:24px 10px}.logo{font-size:0;padding:4px 8px 34px}.logo:after{content:"IM";font-size:17px;color:var(--purple)}.nav-label,.nav button span:not(.ico),.sidebar-bottom{display:none}.nav button{justify-content:center;padding:13px 8px}.nav .ico{font-size:18px}.hero-art{right:5%;width:150px;height:150px}.genre-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.layout{display:block}.sidebar{position:fixed;z-index:6;top:auto;bottom:76px;left:10px;right:10px;height:58px;width:auto;border:1px solid #302d3b;border-radius:18px;background:#14131cf2;backdrop-filter:blur(18px);padding:5px 8px}.logo,.nav-label,.sidebar-bottom{display:none}.nav{height:100%;display:flex;justify-content:space-around;align-items:center}.nav button{flex:1;display:grid;gap:1px;justify-items:center;padding:5px 2px;font-size:9px}.nav button span:not(.ico){display:block}.nav .ico{font-size:16px}main{padding:20px 16px 155px}.topbar{margin-bottom:23px}.top-pill{display:none}.mobile-logo{display:block;font-size:13px}.search{max-width:none}.hero{min-height:230px;padding:24px 20px;margin:20px 0 30px}.hero-art{width:105px;height:105px;right:5%;top:18%;opacity:.75}.hero-copy{max-width:75%}.hero p{font-size:12px}.genre{min-height:76px;padding:13px;font-size:12px}.bottom-player{grid-template-columns:1fr auto;gap:8px;padding:9px 13px 10px}.now img{width:40px;height:40px}.player-center{grid-column:1/-1;grid-row:2;max-width:none}.player-controls{position:absolute;right:17px;top:13px;gap:12px}.player-controls button:not(.main-play){display:none}.player-extra{display:none}.player-center{gap:3px}.timeline{font-size:8px}.app{padding-bottom:0}}
+
+.account-button{border:1px solid #51406d;background:#211a30;color:#e9ddff;border-radius:99px;padding:10px 15px;white-space:nowrap;font-size:13px}
+.auth-dialog{width:min(440px,calc(100% - 28px));max-height:90dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid #51406d;border-radius:24px;padding:28px;box-shadow:0 20px 90px #0009}.auth-dialog::backdrop{background:#09090ed9}.auth-dialog h2{margin:16px 0}.auth-dialog label{display:grid;gap:7px;margin:14px 0;font-size:13px}.auth-dialog input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text)}.auth-dialog .primary{width:100%;margin:10px 0}.auth-links{display:flex;flex-wrap:wrap;gap:12px}.auth-links button,.auth-close{background:none;border:0;color:var(--purple);padding:8px 0}.auth-close{float:right;font-size:22px}.auth-status{font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:#d8c5ff}.auth-dialog [hidden]{display:none!important}.auth-dialog button:disabled{opacity:.5;cursor:wait}.auth-profile{overflow-wrap:anywhere}.topbar .search{min-width:0}@media(max-width:600px){.topbar{flex-wrap:wrap;gap:10px}.topbar .search{order:3;flex-basis:100%}.account-button{margin-left:auto}}
 </style>
 </head>
 <body>
-<main class="app">
-  <header class="top">
-    <div class="brand">INDIE <span>MUSIC</span></div>
-    <div class="pill">YOUR MUSIC SPACE</div>
-  </header>
-
-  <div class="cover-wrap"><img class="cover" src="cover.jpg" alt="SEVAK — Айда cover"></div>
-
-  <section class="track">
-    <h1>Айда</h1>
-    <p>SEVAK</p>
-  </section>
-
-  <section class="progress">
-    <input id="seek" class="range" type="range" min="0" max="1000" value="0" aria-label="Seek">
-    <div class="times"><span id="current">0:00</span><span id="duration">0:00</span></div>
-  </section>
-
-  <section class="controls">
-    <button id="shuffle" class="sub" aria-label="Shuffle" title="Shuffle">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20l17-17M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-    </button>
-    <button id="prev" class="sub" aria-label="Previous">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16ZM5 19V5"/></svg>
-    </button>
-    <button id="play" class="play" aria-label="Play">
-      <svg id="playIcon" class="icon" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/></svg>
-    </button>
-    <button id="next" class="sub" aria-label="Next">
-      <svg class="icon" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4ZM19 5v14"/></svg>
-    </button>
-    <button id="repeat" class="sub" aria-label="Repeat" title="Repeat">
-      <svg class="icon" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/></svg>
-    </button>
-  </section>
-
-  <section class="tools">
-    <button class="tool-btn" id="like" aria-label="Like">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-    </button>
-    <button class="tool-btn" id="list" aria-label="Queue">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-    </button>
-    <div class="volume">
-      <svg class="icon sub" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-      <input id="volume" type="range" min="0" max="1" step=".01" value=".8" aria-label="Volume">
-    </div>
-  </section>
-
-  <section class="queue" id="queue">
-    <div class="queue-head"><strong>NOW PLAYING</strong><span>01 TRACK</span></div>
-    <div class="song">
-      <img class="mini" src="cover.jpg" alt="">
-      <div class="song-info"><b>Айда</b><small>SEVAK · Single</small></div>
-      <span class="song-tag">YOUR TRACK</span>
-    </div>
-  </section>
-  <p class="note">INDIE MUSIC · A place for music discovery<br>Demo player — your audio stays in this folder.</p>
-  <audio id="audio" preload="metadata" src="aida.mp3"></audio>
+<div class="app">
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">INDIE <span>MUSIC</span></div>
+<div class="nav-label">DISCOVER</div>
+<nav class="nav">
+<button class="active" data-view="home"><span class="ico">⌂</span><span>Home</span></button>
+<button data-view="search"><span class="ico">⌕</span><span>Search</span></button>
+<button data-view="library"><span class="ico">♫</span><span>Your library</span></button>
+<button data-view="artists"><span class="ico">♙</span><span>Artists</span></button>
+<button data-view="flow"><span class="ico">〰</span><span>INDIE FLOW</span></button>
+</nav>
+<div class="sidebar-bottom">A space for independent music.<br>Discover. Listen. Support artists.</div>
+</aside>
+<main>
+<div class="topbar">
+<div class="mobile-logo">INDIE <span style="color:var(--purple)">MUSIC</span></div>
+<div class="search"><input id="searchInput" type="search" placeholder="Search tracks, artists, albums..." aria-label="Search music"></div>
+<div class="top-pill">YOUR MUSIC SPACE</div><button class="account-button" id="accountButton" type="button">Log in</button>
+</div>
+<section class="view active" id="home">
+<div>
+<h1>Your music space.</h1>
+<p class="subhead">Discover independent sounds and new artists.</p>
+</div>
+<div class="hero">
+<div class="hero-copy">
+<div class="eyebrow">FEATURED TRACK · SEVAK</div>
+<h2>Feel the music.<br>Find your sound.</h2>
+<p>Welcome to INDIE MUSIC — a place to discover independent artists and the music they create.</p>
+<button class="primary" id="heroPlay">▶ &nbsp; Play featured track</button>
+</div>
+<div class="hero-art"><img src="cover.jpg" alt="SEVAK — Айда"></div>
+</div>
+<section class="section">
+<div class="section-head"><h2>Explore genres</h2><span>Discover your mood</span></div>
+<div class="genre-grid">
+<div class="genre">Hip-Hop</div><div class="genre">Pop</div><div class="genre">Electronic</div><div class="genre">Rock & Alternative</div>
+</div>
+</section>
+<section class="section">
+<div class="section-head"><h2>Featured music</h2><span>01 track available</span></div>
+<div class="track-card">
+<img src="cover.jpg" alt="Айда cover">
+<div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div>
+<button class="track-play" id="cardPlay" aria-label="Play Айда">▶</button>
+</div>
+</section>
+<section class="section">
+<div class="section-head"><h2>Featured artist</h2><span>Independent artist</span></div>
+<div class="artist-panel"><div class="artist-avatar">S</div><div><b>SEVAK</b><p>Artist · INDIE MUSIC</p></div></div>
+</section>
+</section>
+<section class="view" id="search">
+<h1>Search</h1><p class="subhead">Find tracks and artists on INDIE MUSIC.</p>
+<div class="results" id="searchResults"><div class="empty">Start typing in the search bar to find music.</div></div>
+</section>
+<section class="view" id="library">
+<h1>Your library</h1><p class="subhead">Your saved music in one place.</p>
+<div class="results" id="libraryResults"><div class="empty" id="libraryEmpty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div></div>
+</section>
+<section class="view" id="artists">
+<h1>Artists</h1><p class="subhead">Meet the creators behind the music.</p>
+<div class="artist-panel" style="margin-top:22px"><div class="artist-avatar">S</div><div><b>SEVAK</b><p>Independent artist · 1 featured track</p></div></div>
+<div class="empty" style="margin-top:18px">More artist profiles are coming soon. INDIE MUSIC is being built step by step.</div>
+</section>
+<section class="view" id="flow">
+<div class="flow-hero">
+  <div class="flow-brand"><span class="flow-mark">♫</span><span>INDIE <b>FLOW</b></span></div>
+  <div class="eyebrow">YOUR PERSONAL MUSIC STREAM</div>
+  <h1>Let the music find you.</h1>
+  <p class="subhead flow-sub">A continuous stream shaped around your taste. Discover artists, sounds and new favourites.</p>
+  <button class="primary" id="flowPlay">▶ &nbsp; Start my Flow</button>
+  <div class="flow-visual" aria-hidden="true"><span>◖</span><i></i><b>♫</b><i></i><span>◗</span></div>
+</div>
+<div class="section flow-section">
+  <div class="section-head"><h2>Choose your starting vibe</h2><span>Changes your Flow direction</span></div>
+  <div class="flow-moods" id="flowMoods">
+    <button class="mood active" data-mood="For You">For You</button>
+    <button class="mood" data-mood="Hip-Hop">Hip-Hop</button>
+    <button class="mood" data-mood="Chill">Chill</button>
+    <button class="mood" data-mood="Energy">Energy</button>
+    <button class="mood" data-mood="Discover">Discover</button>
+  </div>
+</div>
+<div class="section flow-section">
+  <div class="section-head"><h2>Playing in your Flow</h2><span>Available now</span></div>
+  <div class="track-card">
+    <img src="cover.jpg" alt="Айда cover">
+    <div class="track-meta"><b>Айда</b><small>SEVAK · First track in INDIE FLOW</small></div>
+    <button class="track-play" id="flowTrackPlay" aria-label="Play Айда">▶</button>
+  </div>
+  <p class="flow-note" id="flowNote">Your Flow is just getting started. More music will make recommendations smarter and more varied.</p>
+</div>
+</section>
 </main>
+</div>
+<div class="bottom-player">
+<div class="now"><img src="cover.jpg" alt=""><div><b>Айда</b><small>SEVAK · Single</small></div></div>
+<div class="player-center">
+<div class="player-controls">
+<button id="like" aria-label="Add to liked tracks" title="Like">♡</button>
+<button id="prev" aria-label="Restart track">↶</button>
+<button class="main-play" id="play" aria-label="Play">▶</button>
+<button id="next" aria-label="Play track again">↻</button>
+<button id="repeat" aria-label="Repeat" title="Repeat">⟲</button>
+</div>
+<div class="timeline"><span id="current">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Track progress"><span id="duration">0:00</span></div>
+</div>
+<div class="player-extra">INDIE MUSIC<br><span style="color:#6f6b7c">NOW PLAYING</span></div>
+</div>
+<div class="toast" id="toast"></div>
+<dialog class="auth-dialog" id="authDialog" aria-labelledby="authTitle">
+<button type="button" class="auth-close" id="authClose" aria-label="Close">×</button>
+<div class="eyebrow">INDIE MUSIC · YOUR MUSIC SPACE</div><h2 id="authTitle">Log in</h2>
+<form id="authForm">
+<label id="nameField" hidden>Display name<input id="authName" maxlength="80" autocomplete="nickname"></label>
+<label id="emailField">Email<input id="authEmail" type="email" autocomplete="email" required></label>
+<label id="passwordField">Password<input id="authPassword" type="password" autocomplete="current-password" required></label>
+<button class="primary" id="authSubmit" type="submit">Log in</button>
+</form>
+<div id="authProfile" class="auth-profile" hidden><p id="profileName"></p><p id="profileEmail" class="subhead"></p><button class="primary" id="authLogout">Log out</button></div>
+<p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+<div class="auth-links"><button id="goLogin" type="button">Log in</button><button id="goSignup" type="button">Create account</button><button id="goReset" type="button">Forgot password?</button></div>
+</dialog>
+<audio id="audio" preload="metadata" src="aida.mp3"></audio>
+</div>
+
+<!-- Load the Supabase v2 browser library before creating the client. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const audio=document.getElementById('audio');
-const play=document.getElementById('play');
-const playIcon=document.getElementById('playIcon');
-const seek=document.getElementById('seek');
-const current=document.getElementById('current');
-const duration=document.getElementById('duration');
-const repeat=document.getElementById('repeat');
-const shuffle=document.getElementById('shuffle');
-const fmt=s=>{if(!Number.isFinite(s))return '0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0')};
-function updatePlay(){playIcon.innerHTML=audio.paused?'<path d="m7 4 13 8-13 8z" fill="currentColor" stroke="none"/>':'<path d="M7 4h4v16H7zM15 4h4v16h-4z" fill="currentColor" stroke="none"/>'}
-play.addEventListener('click',()=>{if(audio.paused)audio.play().catch(()=>{});else audio.pause()});
-audio.addEventListener('play',updatePlay);audio.addEventListener('pause',updatePlay);
-audio.addEventListener('loadedmetadata',()=>{duration.textContent=fmt(audio.duration)});
+const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
+const current=document.getElementById('current'),duration=document.getElementById('duration'),toast=document.getElementById('toast');
+let liked=false,repeatOn=false,toastTimer;
+const fmt=s=>{if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+function notify(message){toast.textContent=message;toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',2200)}
+function syncPlay(){play.textContent=audio.paused?'▶':'Ⅱ'}
+function togglePlay(){if(audio.paused)audio.play().catch(()=>notify('Audio could not start. Check that aida.mp3 is in this folder.'));else audio.pause()}
+play.addEventListener('click',togglePlay);
+document.getElementById('heroPlay').addEventListener('click',togglePlay);
+document.getElementById('cardPlay').addEventListener('click',togglePlay);
+const flowPlay=document.getElementById('flowPlay');
+function syncFlowPlay(){flowPlay.innerHTML=audio.paused?'▶ &nbsp; Start my Flow':'Ⅱ &nbsp; Pause Flow';flowPlay.setAttribute('aria-label',audio.paused?'Start my Flow':'Pause Flow')}
+flowPlay.addEventListener('click',()=>{if(audio.paused){togglePlay();notify('INDIE FLOW started · SEVAK — Айда')}else{audio.pause();notify('INDIE FLOW paused')}});
+document.getElementById('flowTrackPlay').addEventListener('click',togglePlay);
+document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.mood').forEach(x=>x.classList.toggle('active',x===btn));document.getElementById('flowNote').textContent='Starting vibe: '+btn.dataset.mood+'. Your Flow will become more personal as more tracks and listening history are added.';}));
+audio.addEventListener('play',()=>{syncPlay();syncFlowPlay()});
+audio.addEventListener('pause',()=>{syncPlay();syncFlowPlay()});
+audio.addEventListener('loadedmetadata',()=>duration.textContent=fmt(audio.duration));
 audio.addEventListener('timeupdate',()=>{current.textContent=fmt(audio.currentTime);if(audio.duration)seek.value=audio.currentTime/audio.duration*1000});
 seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
-document.getElementById('volume').addEventListener('input',e=>audio.volume=Number(e.target.value));
-document.getElementById('prev').addEventListener('click',()=>{audio.currentTime=0});
+document.getElementById('prev').addEventListener('click',()=>audio.currentTime=0);
 document.getElementById('next').addEventListener('click',()=>{audio.currentTime=0;audio.play().catch(()=>{})});
-let repeatOn=false;repeat.addEventListener('click',()=>{repeatOn=!repeatOn;audio.loop=repeatOn;repeat.classList.toggle('active',repeatOn)});
-let shuffleOn=false;shuffle.addEventListener('click',()=>{shuffleOn=!shuffleOn;shuffle.classList.toggle('active',shuffleOn)});
-document.getElementById('like').addEventListener('click',e=>{e.currentTarget.classList.toggle('active')});
-document.getElementById('list').addEventListener('click',()=>document.getElementById('queue').scrollIntoView({behavior:'smooth',block:'center'}));
-audio.volume=.8;
+document.getElementById('repeat').addEventListener('click',e=>{repeatOn=!repeatOn;audio.loop=repeatOn;e.currentTarget.style.color=repeatOn?'var(--purple)':'';notify(repeatOn?'Repeat is on':'Repeat is off')});
+document.getElementById('like').addEventListener('click',e=>{liked=!liked;e.currentTarget.textContent=liked?'♥':'♡';e.currentTarget.style.color=liked?'var(--purple)':'';renderLibrary();notify(liked?'Added to your library':'Removed from your library')});
+function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay">▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',togglePlay)}
+const views=[...document.querySelectorAll('.view')];
+document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===btn));views.forEach(v=>v.classList.toggle('active',v.id===btn.dataset.view));if(btn.dataset.view==='search')document.getElementById('searchInput').focus()}));
+const input=document.getElementById('searchInput'),results=document.getElementById('searchResults');
+input.addEventListener('input',()=>{const q=input.value.trim().toLowerCase();const searchView=document.getElementById('search');if(q){document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view==='search'));views.forEach(v=>v.classList.toggle('active',v===searchView));if('айда sevak single'.includes(q)||q.split(/\s+/).every(part=>'айда sevak single'.includes(part))){results.innerHTML='<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="searchPlay">▶</button></div>';document.getElementById('searchPlay').addEventListener('click',togglePlay)}else results.innerHTML='<div class="empty">No matches yet. More music and artists will appear as the library grows.</div>'}});
+
+/* Supabase connection: browser-safe publishable key only. */
+const SUPABASE_URL='https://wwneypgcmqfapotwodil.supabase.co';
+const SUPABASE_KEY='sb_publishable__3R_RMhktREnsze8Fg7ibg_RLPUCCtX';
+let supabaseClient=null;
+if(window.supabase && window.supabase.createClient){
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  console.log('INDIE MUSIC connected to Supabase');
+}else{
+  console.error('Supabase library did not load. Check the internet connection or CDN request.');
+}
+
+// Account UI — Supabase Auth, separate from the player.
+(()=>{
+const $=id=>document.getElementById(id), dialog=$('authDialog'), form=$('authForm'), email=$('authEmail'), password=$('authPassword'), name=$('authName');
+const redirect='https://sevakmusiccontact-crypto.github.io/indie-music-player/';
+let mode='login', user=null, busy=false, recovery=false, revision=0;
+const status=t=>$('authStatus').textContent=t;
+function setMode(next){mode=next;const profile=next==='profile', signup=next==='signup', reset=next==='reset', change=next==='change';
+$('authTitle').textContent={login:'Welcome back',signup:'Create your account',reset:'Reset password',change:'Choose a new password',profile:'Your account'}[next];
+form.hidden=profile;$('authProfile').hidden=!profile;$('nameField').hidden=!signup;name.required=signup;$('emailField').hidden=profile||change;email.required=!profile&&!change;$('passwordField').hidden=profile||reset;password.required=!profile&&!reset;password.minLength=signup||change?8:0;password.autocomplete=signup||change?'new-password':'current-password';password.value='';
+$('authSubmit').textContent={login:'Log in',signup:'Sign up',reset:'Send reset link',change:'Save new password',profile:''}[next];
+$('goLogin').hidden=profile||change||next==='login';$('goSignup').hidden=profile||change||signup;$('goReset').hidden=profile||change||reset;status('');}
+function open(){if(!dialog.open)dialog.showModal();}
+function updateButton(){ $('accountButton').textContent=user?'Account':'Log in'; }
+async function showProfile(){const currentUser=user, token=++revision;if(!currentUser)return;setMode('profile');$('profileName').textContent='Loading profile…';$('profileEmail').textContent=currentUser.email||'';try{const {data,error}=await supabaseClient.from('profiles').select('display').eq('id',currentUser.id).maybeSingle();if(token!==revision||mode!=='profile'||user?.id!==currentUser.id)return;$('profileName').textContent=data?.display||'Your account';if(error||!data)status('Profile could not be loaded. Please try again later.');}catch{if(token===revision&&mode==='profile')status('Profile could not be loaded.');}}
+$('accountButton').onclick=()=>{if(recovery)setMode('change');else if(user)showProfile();else setMode('login');open();if(!supabaseClient)status('Connection unavailable. Check your internet connection.');};
+$('authClose').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{password.value='';});
+$('goLogin').onclick=()=>setMode('login');$('goSignup').onclick=()=>setMode('signup');$('goReset').onclick=()=>setMode('reset');
+function lock(v){busy=v;dialog.querySelectorAll('button').forEach(b=>{if(b.id!=='authClose')b.disabled=v;});}
+form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;if(!supabaseClient){status('Connection unavailable.');return;}const action=mode, mail=email.value.trim(), pass=password.value, display=name.value.trim();if(action==='signup'&&!display){status('Enter your display name.');return;}if(['signup','change'].includes(action)&&(!/[a-z]/.test(pass)||!/[A-Z]/.test(pass)||!/[0-9]/.test(pass)||!/[!@#$%^&*()_+\-=\[\]{};:\x22\x27\\|,.<>/?`~]/.test(pass))){status('Use at least 8 characters, uppercase and lowercase letters, a number and a symbol.');return;}lock(true);status('Please wait…');try{let result;if(action==='signup')result=await supabaseClient.auth.signUp({email:mail,password:pass,options:{data:{display_name:display},emailRedirectTo:redirect}});else if(action==='login')result=await supabaseClient.auth.signInWithPassword({email:mail,password:pass});else if(action==='reset')result=await supabaseClient.auth.resetPasswordForEmail(mail,{redirectTo:redirect});else if(action==='change')result=await supabaseClient.auth.updateUser({password:pass});else return;if(result.error)throw result.error;password.value='';if(action==='reset')status('If an account exists, check your email for a reset link.');else if(action==='signup'&&!result.data.session){setMode('login');status('Check your email for a confirmation link. Then log in.');}else{recovery=false;user=result.data.user||user;updateButton();await showProfile();if(action==='change')status('Password updated.');}}catch(err){status(err.message||'Request failed. Please try again.');}finally{lock(false);}});
+$('authLogout').onclick=async()=>{if(busy||!supabaseClient)return;lock(true);try{const {error}=await supabaseClient.auth.signOut();if(error)throw error;user=null;recovery=false;++revision;updateButton();setMode('login');status('You are logged out.');}catch(err){status(err.message||'Could not log out.');}finally{lock(false);}};
+if(!supabaseClient)return;
+supabaseClient.auth.onAuthStateChange((event,session)=>{user=session?.user||null;updateButton();if(event==='PASSWORD_RECOVERY'){recovery=true;setMode('change');open();}else if(event==='SIGNED_OUT'){recovery=false;++revision;if(dialog.open)setMode('login');}else if(event==='SIGNED_IN'&&!busy&&!recovery&&dialog.open){setTimeout(()=>{if(user&&!recovery&&!busy&&dialog.open)showProfile();},0);}});
+})();
+
 </script>
 </body>
 </html>
