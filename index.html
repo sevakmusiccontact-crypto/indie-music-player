@@ -217,8 +217,8 @@
 
 <!-- Load the Supabase v2 browser library before creating the client. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/brand/site.js?v=avatar-1"></script>
-<script src="assets/brand/profile-avatar.js?v=1"></script>
+<script src="assets/brand/site.js?v=avatar-2"></script>
+<script src="assets/brand/profile-avatar.js?v=2"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -383,16 +383,20 @@ const avatarEditor=window.createProfileAvatarEditor({
   client:supabaseClient,
   getUser:()=>user,
   getAvatar:()=>profileData?.avatar_url,
-  setAvatar:value=>{if(profileData){profileData={...profileData,avatar_url:value};paintProfile();}},
+  setAvatar:value=>{
+    if(!profileData)return false;
+    profileData={...profileData,avatar_url:value};
+    return paintProfile();
+  },
   status:profileStatus,
 });
 function paintProfile(){
   const display=profileData?.display_name?.trim();
   $('profileName').textContent=display||t('Your account');
   $('profileInitial').textContent=display?Array.from(display)[0].toLocaleUpperCase():'♪';
-  void avatarEditor.render(profileData?.avatar_url, user?.id);
   void avatarEditor.updateControls();
   $('profileEmail').value=user?.email||'';
+  return avatarEditor.render(profileData?.avatar_url, user?.id);
 }
 $('profileAvatar').addEventListener('error',()=>{$('profileAvatar').hidden=true;});
 async function loadProfile(){
@@ -402,7 +406,10 @@ async function loadProfile(){
     const {data,error}=await supabaseClient.from('profiles').select('display_name,avatar_url').eq('id',currentUser.id).maybeSingle();
     if(token!==revision||user?.id!==currentUser.id)return;
     if(error||!data){profileStatus('Profile could not be loaded. Please try again later.');return;}
-    profileData=data;paintProfile();
+    profileData=data;
+    const avatarVisible=await paintProfile();
+    if(token!==revision||user?.id!==currentUser.id)return;
+    if(!avatarVisible&&data.avatar_url?.startsWith('profile-avatars/'))profileStatus('Photo saved, but it could not be displayed. Refresh the profile.');
     $('profileEdit').disabled=false;
     $('profileDetails').disabled=false;
   }catch{
@@ -434,13 +441,14 @@ $('profileDetails').onclick=editProfile;
 $('cancelProfileEdit').onclick=()=>{avatarEditor.cleanPreview();$('profileEditForm').hidden=true;$('profileEdit').focus();};
 $('profileEditForm').addEventListener('submit',async event=>{
   event.preventDefault();
-  if(!user||!profileData||busy)return;
+  const save=event.currentTarget.querySelector('[type="submit"]');
+  if(!user||!profileData||busy||save.disabled)return;
   const display=$('profileDisplayName').value.trim(), currentId=user.id, token=++revision;
   if(!display){profileStatus('Enter your display name.');return;}
-  const save=event.currentTarget.querySelector('[type="submit"]');
   save.disabled=true;
-  profileStatus('Please wait…');
   try{
+    if(!await avatarEditor.savePendingPhoto()||token!==revision||user?.id!==currentId)return;
+    profileStatus('Please wait…');
     const {data,error}=await supabaseClient.from('profiles').update({display_name:display})
       .eq('id',currentId).select('display_name,avatar_url').single();
     if(token!==revision||user?.id!==currentId)return;

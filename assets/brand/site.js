@@ -14,6 +14,7 @@ const translations = new Map([
   ['Vertical position','Положение по вертикали','Position verticale','Posición vertical'],
   ['Save photo','Сохранить фото','Enregistrer la photo','Guardar foto'],
   ['Remove photo','Удалить фото','Supprimer la photo','Eliminar foto'],
+  ['Photo saved, but it could not be displayed. Refresh the profile.','Фото сохранено, но не отобразилось. Обновите профиль.','La photo a été enregistrée, mais ne peut pas être affichée. Actualisez le profil.','La foto se guardó, pero no se pudo mostrar. Actualiza el perfil.'],
   ['Photo saved.','Фото сохранено.','Photo enregistrée.','Foto guardada.'],
   ['Photo removed.','Фото удалено.','Photo supprimée.','Foto eliminada.'],
   ['Could not update your photo. Please try again.','Не удалось обновить фото. Попробуйте ещё раз.','Impossible de modifier la photo. Réessayez.','No se pudo actualizar la foto. Inténtalo de nuevo.'],

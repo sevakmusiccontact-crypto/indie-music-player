@@ -58,6 +58,7 @@
   window.createProfileAvatarEditor = function ({ client, getUser, getAvatar, setAvatar, status }) {
     const field = get('profilePhotoField');
     const avatar = get('profileAvatar');
+    const initial = get('profileInitial');
     const avatarButton = get('profileAvatarButton');
     const source = get('profilePhotoFile');
     const canvas = get('profilePhotoCrop');
@@ -67,12 +68,14 @@
     const zoom = get('profilePhotoZoom');
     const horizontal = get('profilePhotoHorizontal');
     const vertical = get('profilePhotoVertical');
-    let image, objectUrl, renderVersion = 0, editVersion = 0, busy = false;
+    let image, objectUrl, renderedValue, renderedOwner;
+    let renderVersion = 0, editVersion = 0, busy = false, photoState = 'idle';
     const enabled = document.querySelector('meta[name="indie-avatar-editor"]')?.content === 'enabled' && !!client;
 
     function cleanPreview() {
       editVersion++;
       image = null;
+      photoState = 'idle';
       source.value = '';
       crop.hidden = true;
       canvas.getContext('2d').clearRect(0, 0, SIDE, SIDE);
@@ -97,36 +100,45 @@
     }
 
     async function render(value, owner) {
+      if (value && value === renderedValue && owner === renderedOwner && !avatar.hidden) return true;
       const version = ++renderVersion;
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-        objectUrl = null;
-      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = renderedValue = renderedOwner = null;
       avatar.hidden = true;
+      if (initial) initial.hidden = false;
       avatar.removeAttribute('src');
-      if (!value || !owner) return;
-      if (value.startsWith(BUCKET + '/')) {
-        const path = objectPath(value, owner);
-        if (!path || !client) return;
-        try {
-          const { data, error } = await client.storage.from(BUCKET).download(path);
-          if (version !== renderVersion || getUser()?.id !== owner || error || !data) return;
-          objectUrl = URL.createObjectURL(data);
-          avatar.src = objectUrl;
-          avatar.hidden = false;
-        } catch {
-          // The initial stays visible if a private avatar is unavailable.
-        }
-        return;
-      }
+      if (!value || !owner) return true;
+
+      let url;
+      let privateUrl;
       try {
-        const old = new URL(value);
-        if (old.protocol === 'https:' && !old.username && !old.password) {
-          avatar.src = old.href;
-          avatar.hidden = false;
+        if (value.startsWith(BUCKET + '/')) {
+          const path = objectPath(value, owner);
+          if (!path || !client) return false;
+          const { data, error } = await client.storage.from(BUCKET).download(path);
+          if (version !== renderVersion || getUser()?.id !== owner || error || !data) return false;
+          url = privateUrl = URL.createObjectURL(data);
+        } else {
+          const legacy = new URL(value);
+          if (legacy.protocol !== 'https:' || legacy.username || legacy.password) return false;
+          url = legacy.href;
         }
+
+        avatar.src = url;
+        await avatar.decode();
+        if (version !== renderVersion || getUser()?.id !== owner) return false;
+        objectUrl = privateUrl;
+        privateUrl = null;
+        renderedValue = value;
+        renderedOwner = owner;
+        avatar.hidden = false;
+        if (initial) initial.hidden = true;
+        return true;
       } catch {
-        // A legacy unknown URL is left untouched in the profile record.
+        if (version === renderVersion) avatar.removeAttribute('src');
+        return false;
+      } finally {
+        if (privateUrl) URL.revokeObjectURL(privateUrl);
       }
     }
 
@@ -135,43 +147,54 @@
       cleanPreview();
       if (!file || !enabled || busy || !getUser()) return;
       const version = editVersion;
+      photoState = 'loading';
       status('Please wait…');
       try {
         const loaded = await loadImage(file);
         if (version !== editVersion || !getUser()) return;
         image = loaded;
+        photoState = 'ready';
         zoom.value = '1';
         horizontal.value = vertical.value = '0.5';
         draw();
         crop.hidden = false;
         status('');
       } catch (error) {
-        if (version === editVersion) status(error.message || 'Could not read this photo.');
+        if (version !== editVersion) return;
+        photoState = 'invalid';
+        status(error.message || 'Could not read this photo.');
       }
     };
     for (const input of [zoom, horizontal, vertical]) input.addEventListener('input', draw);
 
     async function apply(deleting) {
       const owner = getUser()?.id;
-      if (!enabled || !owner || busy || (!deleting && !image)) return;
+      if (!enabled || !owner || busy || (!deleting && !image)) return false;
       busy = true;
       save.disabled = remove.disabled = source.disabled = true;
       status('Please wait…');
       try {
         const body = deleting ? undefined : await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
-        if (getUser()?.id !== owner) return;
+        if (getUser()?.id !== owner) return false;
         if (!deleting && (!body || body.type !== 'image/jpeg' || body.size > UPLOAD_LIMIT)) throw new Error();
         const { data, error } = await client.functions.invoke('profile-avatar', {
           method: deleting ? 'DELETE' : 'POST',
           ...(body ? { body, headers: { 'Content-Type': 'image/jpeg' } } : {}),
         });
-        if (getUser()?.id !== owner) return;
+        if (getUser()?.id !== owner) return false;
         if (error || !data || (deleting ? data.avatar_url !== null : !objectPath(data.avatar_url, owner))) throw new Error();
-        setAvatar(data.avatar_url);
+        const rendered = await setAvatar(data.avatar_url);
+        if (getUser()?.id !== owner) return false;
         cleanPreview();
+        if (rendered === false) {
+          status('Photo saved, but it could not be displayed. Refresh the profile.');
+          return false;
+        }
         status(deleting ? 'Photo removed.' : 'Photo saved.');
+        return true;
       } catch {
         if (getUser()?.id === owner) status('Could not update your photo. Please try again.');
+        return false;
       } finally {
         busy = false;
         save.disabled = remove.disabled = source.disabled = false;
@@ -179,6 +202,15 @@
     }
     save.onclick = () => void apply(false);
     remove.onclick = () => void apply(true);
-    return { render, cleanPreview, updateControls };
+    function savePendingPhoto() {
+      if (busy || photoState === 'loading') {
+        status('Please wait…');
+        return false;
+      }
+      if (photoState === 'invalid') return false;
+      return photoState === 'ready' ? apply(false) : true;
+    }
+
+    return { render, cleanPreview, updateControls, savePendingPhoto };
   };
 })();
