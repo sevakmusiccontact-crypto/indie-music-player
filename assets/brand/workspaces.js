@@ -381,13 +381,14 @@
     }
 
     async function security(target) {
-      target.append(button('Change password',openPassword));
+      const screen=active;
+      if(screen==='security')target.append(button('Change password',openPassword));
       const result=unwrap(await client.auth.mfa.listFactors());
       const factors=(result.totp||[]).filter(factor=>factor.status==='verified');
       let enrollment;
       const owner=getUser()?.id;
       const key=node('div',null,{class:'workspace-panel'});
-      const stillHere=()=>active==='security'&&getUser()?.id===owner&&editor.container.isConnected;
+      const stillHere=()=>active===screen&&getUser()?.id===owner&&editor.container.isConnected;
       const editor=form(target,'Verify',async()=>{
         const factorId=factorChoice?.value||factors[0]?.id||enrollment?.id;
         if(!factorId)throw Error('Missing factor');
@@ -519,7 +520,7 @@
     supportLink.onclick=()=>void open('support');
     document.addEventListener('indie-view',event=>{
       if(event.detail==='profile')void refreshAccess();
-      if(active==='security'&&event.detail!=='workspaceView') {
+      if((active==='security'||(active==='admin'&&!access?.admin_rank))&&event.detail!=='workspaceView') {
         generation++;
         active=null;
         panel.replaceChildren();
