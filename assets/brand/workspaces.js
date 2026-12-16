@@ -68,7 +68,7 @@
       target.append(item);
       return item;
     };
-    function action(task, refresh = true) {
+    function action(task, refresh = true, success = 'Saved.') {
       return async event => {
         event.preventDefault();
         if(loading||!getUser())return;
@@ -79,7 +79,7 @@
           await task();
           if(token!==generation)return;
           if(refresh) await render();
-          if(active)announce('Saved.');
+          if(active)announce(success);
         } catch(error) {
           if(token===generation)announce(errorMessage(error));
         } finally { loading=false; }
@@ -365,12 +365,16 @@
       const result=unwrap(await client.auth.mfa.listFactors());
       const factors=(result.totp||[]).filter(factor=>factor.status==='verified');
       let enrollment;
+      const owner=getUser()?.id;
+      const key=node('div',null,{class:'workspace-panel'});
+      const stillHere=()=>active==='security'&&getUser()?.id===owner&&editor.container.isConnected;
       const editor=form(target,'Verify',async()=>{
         const factorId=factorChoice?.value||factors[0]?.id||enrollment?.id;
         if(!factorId)throw Error('Missing factor');
         unwrap(await client.auth.mfa.challengeAndVerify({factorId,code:code.value.trim()}));
         code.value='';
         enrollment=null;
+        key.replaceChildren();
         await refreshAccess();
         announce('Two-factor authentication confirmed.');
       });
@@ -383,15 +387,55 @@
         return;
       }
       editor.container.hidden=true;
-      const key=node('div',null,{class:'workspace-panel'});
+      key.hidden=true;
+      const clearSetup=()=>{
+        enrollment=null;
+        key.replaceChildren();
+        key.hidden=true;
+        editor.container.hidden=true;
+        setup.hidden=false;
+        cancel.hidden=true;
+        code.value='';
+      };
+      const removePending=async()=>{
+        const {all}=unwrap(await client.auth.mfa.listFactors());
+        for(const factor of all) {
+          if(!stillHere())return;
+          if(factor.factor_type==='totp'&&factor.status==='unverified')
+            unwrap(await client.auth.mfa.unenroll({factorId:factor.id}));
+        }
+        if(stillHere())clearSetup();
+      };
+      const cancel=button('Cancel pending setup',action(removePending,false,'Pending setup cancelled.'));
       const setup=button('Set up two-factor authentication',action(async()=>{
+        await removePending();
+        if(!stillHere())return;
         enrollment=unwrap(await client.auth.mfa.enroll({factorType:'totp',issuer:'INDIE MUSIC'}));
-        key.replaceChildren(node('p',label('Enter this setup key in your authenticator app.')),node('code',enrollment.totp.secret));
+        if(!stillHere())return;
+        const {qr_code:qr,secret}=enrollment.totp;
+        const dataUrl=/^(data:image\/svg\+xml(?:;[^,]*)?,)(.*)$/s.exec(qr);
+        const src=dataUrl&&!dataUrl[2].trimStart().startsWith('<')?qr:
+          'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(dataUrl?.[2]??qr);
+        const copy=button('Copy setup key',async()=>{
+          try {
+            await navigator.clipboard.writeText(secret);
+            if(stillHere())announce('Setup key copied.');
+          } catch {
+            if(stillHere())announce('Could not copy. Select the setup key and copy it.');
+          }
+        });
+        key.replaceChildren(node('p',label('Scan the QR code in your authenticator app.')),
+          node('img',null,{class:'workspace-totp-qr',src,alt:label('Authenticator setup QR code')}),
+          node('p',label('Enter this setup key in your authenticator app.')),
+          node('code',secret,{class:'workspace-totp-key'}),copy);
+        key.hidden=false;
         editor.container.hidden=false;
-        setup.remove();
+        setup.hidden=true;
+        cancel.hidden=false;
         code.focus();
       },false),true);
-      target.prepend(setup,key);
+      cancel.hidden=!result.all.some(factor=>factor.factor_type==='totp'&&factor.status==='unverified');
+      target.prepend(setup,cancel,key);
     }
     async function support(target) {
       const editor=form(target,'Send',()=>rpc('indie_open_case',{case_kind:kind.value,body:message.value}));
@@ -450,6 +494,13 @@
     adminLink.onclick=()=>void open('admin');
     securityLink.onclick=()=>void open('security');
     supportLink.onclick=()=>void open('support');
+    document.addEventListener('indie-view',event=>{
+      if(active==='security'&&event.detail!=='workspaceView') {
+        generation++;
+        active=null;
+        panel.replaceChildren();
+      }
+    });
     document.addEventListener('indie-language',()=>{
       if(view.classList.contains('active')&&active) {
         if(active==='security')return;

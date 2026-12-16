@@ -20,3 +20,5 @@
 .workspace-view .workspace-entry { padding: 12px 0; border-top: 1px solid #e4d9f2; }
 .workspace-view .workspace-entry audio { max-width: 100%; display: block; margin: 6px 0; }
 .workspace-view .workspace-cover { display: block; max-width: 128px; max-height: 128px; object-fit: contain; border-radius: 8px; }
+.workspace-view .workspace-totp-qr { display: block; width: min(100%, 224px); height: auto; padding: 12px; background: #fff; }
+.workspace-view .workspace-totp-key { display: block; margin: 8px 0 12px; user-select: all; }
