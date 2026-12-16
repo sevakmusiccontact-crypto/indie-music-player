@@ -120,6 +120,9 @@ button.profile-row:hover { background: #f1d9ff21; }
 .profile-studio img { width: 82px; }
 .profile-studio b { letter-spacing: .09em; }
 .profile-studio small { display: block; margin-top: 4px; color: var(--profile-muted); }
+.profile-workspace-card { width: 100%; min-height: 44px; color: inherit; text-align: start; cursor: pointer; }
+.profile-workspace-card img { height: 48px; object-fit: contain; }
+.profile-workspace-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .profile-logout { margin-top: 9px; background: #ede0f527; border-radius: 12px; padding-inline: 10px; color: #ff899b; font-weight: 700; }
 .profile-logout svg { stroke: currentColor; }
 .profile-sidebar-icon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

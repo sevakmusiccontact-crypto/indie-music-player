@@ -33,7 +33,7 @@
   }
   function statusText(value) { return label(statusLabels[value] || value); }
 
-  window.createIndieWorkspaces = function ({client, getUser, openAuth, showView}) {
+  window.createIndieWorkspaces = function ({client, getUser, openAuth, openPassword, showView}) {
     const view=document.getElementById('workspaceView');
     const title=view.querySelector('h1');
     const logo=view.querySelector('img');
@@ -41,12 +41,15 @@
     const panel=view.querySelector('.workspace-content');
     const status=view.querySelector('[role=status]');
     const adminLink=document.getElementById('workspaceAdmin');
+    const studioLink=document.getElementById('profileStudio');
+    const membership=document.getElementById('profileMembership');
     const securityLink=document.getElementById('workspaceSecurity');
     const supportLink=document.getElementById('workspaceSupport');
     let active, section, requestedScreen, page=0, generation=0, loading=false;
     let access=null;
 
     const showLink = (link, visible) => { link.hidden=link.parentElement.hidden=!visible; };
+    const paintMembership=()=>{membership.textContent=label(access?.roles.includes('owner')?'INDIE MUSIC OWNER':'INDIE MUSIC MEMBER');};
     const announce = key => { status.textContent=label(key); };
     const errorMessage = error => error?.code==='42501' ? 'Access denied.' : 'The operation could not be completed.';
     const unwrap = result => { if(result.error) throw result.error; return result.data; };
@@ -115,11 +118,16 @@
         const value=await rpc('indie_my_access');
         if(authenticated!==getUser()?.id)return null;
         access=value;
-        showLink(adminLink,value.roles.some(role=>['owner','administrator','moderator'].includes(role)));
-        showLink(securityLink,true);
+        adminLink.hidden=!value.roles.some(role=>['owner','administrator','moderator'].includes(role));
+        paintMembership();
         showLink(supportLink,true);
         return value;
       } catch {
+        if(authenticated===getUser()?.id) {
+          access=null;
+          adminLink.hidden=true;
+          paintMembership();
+        }
         return null;
       }
     }
@@ -316,7 +324,18 @@
       item.append(button('Submit for review',action(()=>rpc('indie_submit_release',{target_release:row.id})),true));
     }
     async function studio(target) {
-      if(!access.roles.includes('artist')) { target.append(node('p',label('Artist access is required.')));return; }
+      if(!access.roles.includes('artist')) {
+        if(access.owner_artist_enrollment) {
+          if(access.aal2)target.append(button('Enable artist profile',action(async()=>{
+            await rpc('indie_enable_owner_artist');
+            await refreshAccess();
+            section='artist';
+          }),true));
+          else target.append(button('Confirm two-factor authentication',()=>void open('security'),true));
+        } else target.append(node('p',label(access.roles.includes('owner')?
+          'Artist activation for Owner requires a server update.':'Artist access is required.')));
+        return;
+      }
       const artists=unwrap(await client.from('artists').select('id,artist_name,bio,verified').eq('user_id',getUser().id).order('id'));
       if(section==='artist'||!artists.length) {
         for(const artist of artists.length?artists:[null]) {
@@ -362,6 +381,7 @@
     }
 
     async function security(target) {
+      target.append(button('Change password',openPassword));
       const result=unwrap(await client.auth.mfa.listFactors());
       const factors=(result.totp||[]).filter(factor=>factor.status==='verified');
       let enrollment;
@@ -487,14 +507,18 @@
       active=access=null;
       panel.replaceChildren();
       tabs.replaceChildren();
-      for(const link of [adminLink,securityLink,supportLink])showLink(link,false);
+      adminLink.hidden=true;
+      paintMembership();
+      showLink(supportLink,false);
     }
 
     document.getElementById('openStudio').onclick=()=>void open('studio');
+    studioLink.onclick=()=>void open('studio');
     adminLink.onclick=()=>void open('admin');
     securityLink.onclick=()=>void open('security');
     supportLink.onclick=()=>void open('support');
     document.addEventListener('indie-view',event=>{
+      if(event.detail==='profile')void refreshAccess();
       if(active==='security'&&event.detail!=='workspaceView') {
         generation++;
         active=null;
@@ -502,6 +526,7 @@
       }
     });
     document.addEventListener('indie-language',()=>{
+      paintMembership();
       if(view.classList.contains('active')&&active) {
         if(active==='security')return;
         if(active==='support')title.textContent=label('Reports and support');

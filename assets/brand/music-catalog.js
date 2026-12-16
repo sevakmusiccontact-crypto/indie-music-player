@@ -496,7 +496,11 @@
       if(active==='search')void refreshSearch();
     },45000);
     void refreshHome();
-    return {identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,
+    function openLibrary(mode) {
+      libraryMode=mode;
+      showView('library',mode==='favorites'?document.querySelector('.nav [data-favorites]'):null,true);
+    }
+    return {identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,openLibrary,
       isEnabled:()=>enabled, isCatalogTrack:()=>!!playing};
   };
 })();
