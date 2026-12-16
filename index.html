@@ -8,6 +8,8 @@
 <title>INDIE MUSIC — Your music space</title>
 <link rel="stylesheet" href="assets/brand/site.css?v=profile-header-2">
 <link rel="stylesheet" href="assets/brand/profile.css?v=6">
+<link rel="stylesheet" href="assets/brand/workspaces.css">
+<link rel="stylesheet" href="assets/brand/music-catalog.css">
 </head>
 <body>
 <div class="app">
@@ -45,9 +47,13 @@
 <div class="shortcuts">
 <button class="shortcut" type="button" data-view="flow"><img src="assets/brand/logos/indie-flow.webp" alt="INDIE FLOW" decoding="async"></button>
 <button class="shortcut" type="button" data-coming-soon><img src="assets/brand/logos/indie-radio.webp" alt="INDIE RADIO" decoding="async"></button>
-<button class="shortcut" type="button" data-coming-soon><img src="assets/brand/logos/indie-studio.webp" alt="INDIE STUDIO" decoding="async"></button>
+<button class="shortcut" type="button" id="openStudio"><img src="assets/brand/logos/indie-studio.webp" alt="INDIE STUDIO" decoding="async"></button>
 <button class="shortcut" type="button" data-coming-soon><img src="assets/brand/logos/indie-rank.webp" alt="INDIE RANK" decoding="async"></button>
 </div>
+<section class="section" id="publishedHome" hidden>
+<div class="section-head"><h2>Published releases</h2></div>
+<div class="catalog-layout" data-dynamic></div>
+</section>
 <section class="section" aria-labelledby="homePlaylistsTitle">
 <div class="section-head">
 <h2 id="homePlaylistsTitle">INDIE PLAYLISTS</h2>
@@ -134,24 +140,40 @@
 <li><button class="profile-row" id="profileLanguageButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18m-9-9c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg><span>App language</span><span class="profile-chevron" aria-hidden="true">›</span></button></li>
 <li><button class="profile-row" id="profilePlaybackButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h4v6H6a2 2 0 0 1-2-2v-4Zm16 0h-4v6h2a2 2 0 0 0 2-2v-4Z"/></svg><span>Playback settings</span><span class="profile-chevron" aria-hidden="true">›</span></button></li>
 <li class="profile-row"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01"/></svg><span>Help and support</span><small>Coming soon</small></li>
+<li hidden><button class="profile-row" type="button" id="workspaceAdmin" hidden>INDIE ADMIN</button></li>
+<li hidden><button class="profile-row" type="button" id="workspaceSecurity" hidden>Account security</button></li>
+<li hidden><button class="profile-row" type="button" id="workspaceSupport" hidden>Reports and support</button></li>
   </ul>
   <div id="profileLanguagePanel" class="profile-inline" hidden><label>App language<select id="profileLanguage"><option value="en">English</option><option value="ru">Русский</option><option value="fr">Français</option><option value="es">Español</option></select></label></div>
   <div id="profilePlaybackPanel" class="profile-inline" hidden><label class="profile-volume-field">Volume<input id="profileVolume" type="range" min="0" max="1" step=".05" value="1"></label><button id="profileRepeat" class="profile-row" type="button" aria-pressed="false">Repeat</button></div>
   <button id="authLogout" class="profile-row profile-logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5v16h5m0-8h10m-4-4 4 4-4 4"/></svg><span>Log out</span></button></div>
 </div>
 </section>
+<section class="view workspace-view" id="workspaceView" aria-labelledby="workspaceTitle">
+<header class="workspace-heading"><img hidden alt=""><h1 id="workspaceTitle" tabindex="-1" data-dynamic></h1></header>
+<nav class="workspace-tabs" aria-label="Navigation" data-label="Navigation"></nav>
+<p role="status" aria-live="polite"></p>
+<div class="workspace-content workspace-panel" data-dynamic></div>
+</section>
+<section class="view workspace-view" id="catalogView">
+<header class="workspace-heading"><h1 tabindex="-1" data-dynamic>Published releases</h1></header>
+<div class="catalog-layout workspace-panel" data-dynamic></div>
+</section>
 <section class="view" id="search">
 <h1>Search</h1><p class="subhead">Find tracks and artists on INDIE MUSIC.</p>
 <div class="results" id="searchResults"><div class="empty">Start typing in the search bar to find music.</div></div>
+<div class="catalog-layout" id="publishedSearch" data-dynamic hidden></div>
 </section>
-<section class="view" id="library">
+<section class="view workspace-view" id="library">
 <h1>Your library</h1><p class="subhead">Your saved music in one place.</p>
 <div class="results" id="libraryResults"><div class="empty" id="libraryEmpty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div></div>
+<div class="catalog-layout workspace-panel" id="accountLibrary" data-dynamic hidden></div>
 </section>
 <section class="view" id="artists">
 <h1>Artists</h1><p class="subhead">Meet the creators behind the music.</p>
 <div class="artist-panel" style="margin-top:22px"><div class="artist-avatar">S</div><div><b>SEVAK</b><p>Independent artist · 1 featured track</p></div></div>
 <div class="empty" style="margin-top:18px">More artist profiles are coming soon.</div>
+<div class="catalog-layout" id="publishedArtists" data-dynamic hidden></div>
 </section>
 <section class="view" id="flow">
 <div class="flow-hero"><div>
@@ -219,24 +241,32 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/brand/site.js?v=avatar-2"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
+<script src="assets/brand/workspaces-i18n.js"></script>
+<script src="assets/brand/workspaces.js"></script>
+<script src="assets/brand/music-catalog-i18n.js"></script>
+<script src="assets/brand/music-catalog.js"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
 const current=document.getElementById('current'),duration=document.getElementById('duration'),toast=document.getElementById('toast');
-let liked=false,repeatOn=false,toastTimer;
+let liked=false,repeatOn=false,toastTimer,musicCatalog;
 const fmt=s=>{if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 function notify(message){toast.textContent=t(message);toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2200)}
 document.querySelectorAll('[data-coming-soon]').forEach(button=>{
   button.addEventListener('click',()=>notify('This section is coming soon.'));
 });
 function syncPlay(){play.classList.toggle('is-playing',!audio.paused);play.setAttribute('aria-label',t(audio.paused?'Play':'Pause'));}
-function togglePlay(){if(audio.paused)audio.play().catch(()=>notify('Audio could not start. Check that aida.mp3 is in this folder.'));else audio.pause()}
+function togglePlay(){if(audio.paused&&musicCatalog?.isCatalogTrack()){void musicCatalog.resume();return;}if(audio.paused)audio.play().catch(()=>notify('Audio could not start. Check that aida.mp3 is in this folder.'));else audio.pause()}
 play.addEventListener('click',togglePlay);
-document.getElementById('heroPlay').addEventListener('click',togglePlay);
+function toggleFeatured() {
+  if(musicCatalog?.isCatalogTrack())musicCatalog.resetPlayback();
+  togglePlay();
+}
+document.getElementById('heroPlay').addEventListener('click',toggleFeatured);
 const flowPlay=document.getElementById('flowPlay');
-function syncFlowPlay(){const label=t(audio.paused?'Start my Flow':'Pause Flow');flowPlay.textContent=(audio.paused?'▶  ':'❚❚  ')+label;flowPlay.setAttribute('aria-label',label);}
-flowPlay.addEventListener('click',()=>{if(audio.paused){togglePlay();notify('INDIE FLOW started · SEVAK — Айда')}else{audio.pause();notify('INDIE FLOW paused')}});
-document.getElementById('flowTrackPlay').addEventListener('click',togglePlay);
+function syncFlowPlay(){const idle=audio.paused||musicCatalog?.isCatalogTrack();const label=t(idle?'Start my Flow':'Pause Flow');flowPlay.textContent=(idle?'▶  ':'❚❚  ')+label;flowPlay.setAttribute('aria-label',label);}
+flowPlay.addEventListener('click',()=>{if(audio.paused||musicCatalog?.isCatalogTrack()){toggleFeatured();notify('INDIE FLOW started · SEVAK — Айда')}else{audio.pause();notify('INDIE FLOW paused')}});
+document.getElementById('flowTrackPlay').addEventListener('click',toggleFeatured);
 function syncMood(){const mood=document.querySelector('.mood.active');document.getElementById('flowNote').textContent=mood.dataset.mood==='For You'?t('Personal recommendations are coming soon.'):t('Starting vibe')+' · '+t(mood.dataset.mood)+'. '+t('Personal recommendations are coming soon.');}
 document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.mood').forEach(x=>x.classList.toggle('active',x===btn));syncMood();}));
 audio.addEventListener('play',()=>{syncPlay();syncFlowPlay()});
@@ -245,11 +275,11 @@ audio.addEventListener('loadedmetadata',()=>duration.textContent=fmt(audio.durat
 audio.addEventListener('timeupdate',()=>{current.textContent=fmt(audio.currentTime);if(audio.duration)seek.value=audio.currentTime/audio.duration*1000});
 seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
 document.getElementById('volume').addEventListener('input',event=>{audio.volume=Number(event.target.value);});
-document.getElementById('prev').addEventListener('click',()=>audio.currentTime=0);
-document.getElementById('next').addEventListener('click',()=>{audio.currentTime=0;audio.play().catch(()=>{})});
+document.getElementById('prev').addEventListener('click',()=>{if(!musicCatalog?.moveTrack(-1))audio.currentTime=0;});
+document.getElementById('next').addEventListener('click',()=>{if(musicCatalog?.isCatalogTrack()){musicCatalog.moveTrack(1);return;}audio.currentTime=0;audio.play().catch(()=>{})});
 document.getElementById('repeat').addEventListener('click',e=>{repeatOn=!repeatOn;audio.loop=repeatOn;e.currentTarget.setAttribute('aria-pressed',String(repeatOn));document.getElementById('profileRepeat').setAttribute('aria-pressed',String(repeatOn));notify(repeatOn?'Repeat is on':'Repeat is off')});
-document.getElementById('like').addEventListener('click',e=>{liked=!liked;e.currentTarget.setAttribute('aria-pressed',String(liked));renderLibrary();notify(liked?'Added to your library':'Removed from your library')});
-function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" data-label="Play Айда">▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',togglePlay);localize(box)}
+document.getElementById('like').addEventListener('click',e=>{if(musicCatalog?.isEnabled()){void musicCatalog.toggleFavorite();return;}liked=!liked;e.currentTarget.setAttribute('aria-pressed',String(liked));renderLibrary();notify(liked?'Added to your library':'Removed from your library')});
+function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" data-label="Play Айда">▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',toggleFeatured);localize(box)}
 const views=[...document.querySelectorAll('.view')];
 const navButtons=[...document.querySelectorAll('[data-view]')];
 function showView(id, source, scroll){
@@ -276,6 +306,7 @@ function showView(id, source, scroll){
   if(id==='profile')document.getElementById('mobileAccount').setAttribute('aria-current','page');
   else document.getElementById('mobileAccount').removeAttribute('aria-current');
   if(scroll)window.scrollTo(0,0);
+  document.dispatchEvent(new CustomEvent('indie-view',{detail:id}));
 }
 const input=document.getElementById('searchInput'),results=document.getElementById('searchResults');
 navButtons.forEach(button=>button.addEventListener('click',()=>{
@@ -324,7 +355,7 @@ function renderSearch(){
     results.innerHTML='<div class="empty">Start typing in the search bar to find music.</div>';
   }else if(query.split(/\s+/).every(word=>'айда sevak single сингл sencillo'.includes(word))){
     results.innerHTML='<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="searchPlay" data-label="Play Айда">▶</button></div>';
-    document.getElementById('searchPlay').addEventListener('click',togglePlay);
+    document.getElementById('searchPlay').addEventListener('click',toggleFeatured);
   }else{
     results.innerHTML='<div class="empty">No matches yet. More music and artists will appear as the library grows.</div>';
   }
@@ -379,6 +410,13 @@ updateButton();
 document.addEventListener('indie-language',()=>{translateMode();updateButton();status(statusKey);});
 let profileData=null, profileStatusKey='';
 const profileStatus=key=>{profileStatusKey=key;$('profileStatus').textContent=t(key);};
+musicCatalog=window.createIndieCatalog({
+  client:supabaseClient,apiUrl:SUPABASE_URL,audio,getUser:()=>user,showView,notify,
+  openAuth:()=>$('accountButton').click(),renderFeaturedLibrary:value=>{liked=value;renderLibrary();},
+});
+const workspaces=window.createIndieWorkspaces({
+  client:supabaseClient,getUser:()=>user,openAuth:()=>$('accountButton').click(),showView,
+});
 const avatarEditor=window.createProfileAvatarEditor({
   client:supabaseClient,
   getUser:()=>user,
@@ -522,7 +560,19 @@ $('authLogout').onclick=async()=>{
   finally{lock(false);$('authLogout').disabled=false;}
 };
 if(!supabaseClient)return;
-supabaseClient.auth.onAuthStateChange((event,session)=>{user=session?.user||null;updateButton();if(event==='INITIAL_SESSION'&&user&&new URL(location.href).searchParams.get('view')==='profile')showProfile();if(event==='PASSWORD_RECOVERY'){recovery=true;setMode('change');open();}else if(event==='SIGNED_OUT'){recovery=false;++revision;profileData=null;avatarEditor.cleanPreview();paintProfile();$('profileDisplayName').value='';$('profileEditForm').hidden=true;if($('profile').classList.contains('active'))showView('home',null,true);if(dialog.open)setMode('login');}else if(event==='SIGNED_IN'&&!busy&&!recovery&&dialog.open){setTimeout(()=>{if(user&&!recovery&&!busy&&dialog.open)showProfile();},0);}});
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+  const previousId=user?.id;
+  user=session?.user||null;
+  if(previousId!==user?.id||event==='SIGNED_OUT'){
+    workspaces.reset(!previousId&&!!user?.id);
+    setTimeout(()=>void musicCatalog.identityChanged(),0);
+    if($('workspaceView').classList.contains('active'))showView('home',null,true);
+  }
+  if(user&&event!=='PASSWORD_RECOVERY')setTimeout(()=>{
+    void workspaces.refreshAccess();
+    if(event==='SIGNED_IN')workspaces.resume();
+  },0);
+  updateButton();if(event==='INITIAL_SESSION'&&user&&new URL(location.href).searchParams.get('view')==='profile')showProfile();if(event==='PASSWORD_RECOVERY'){recovery=true;setMode('change');open();}else if(event==='SIGNED_OUT'){recovery=false;++revision;profileData=null;avatarEditor.cleanPreview();paintProfile();$('profileDisplayName').value='';$('profileEditForm').hidden=true;if($('profile').classList.contains('active'))showView('home',null,true);if(dialog.open)setMode('login');}else if(event==='SIGNED_IN'&&!busy&&!recovery&&dialog.open){setTimeout(()=>{if(user&&!recovery&&!busy&&dialog.open)showProfile();},0);}});
 })();
 
 </script>

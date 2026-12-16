@@ -1,5 +1,6 @@
 // English keys also serve as the fallback text.
 const translations = new Map([
+  ['Published releases','Опубликованные релизы','Sorties publiées','Lanzamientos publicados'],
   ['Home','Главная','Accueil','Inicio'],
   ['Search','Поиск','Rechercher','Buscar'],
   ['Library','Библиотека','Bibliothèque','Biblioteca'],
@@ -28,6 +29,8 @@ const translations = new Map([
   ['My playlists','Мои плейлисты','Mes playlists','Mis listas'],
   ['Listening history','История прослушивания','Historique d’écoute','Historial de escucha'],
   ['My following','Мои подписки','Mes abonnements','Mis seguidos'],
+  ['Account security','Безопасность аккаунта','Sécurité du compte','Seguridad de la cuenta'],
+  ['Reports and support','Жалобы и обращения','Signalements et assistance','Denuncias y soporte'],
   ['Account settings','Настройки аккаунта','Paramètres du compte','Ajustes de cuenta'],
   ['Personal details','Личные данные','Données personnelles','Datos personales'],
   ['Password and security','Пароль и безопасность','Mot de passe et sécurité','Contraseña y seguridad'],

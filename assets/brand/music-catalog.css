@@ -1,0 +1,10 @@
+.catalog-genre-action { position:absolute; z-index:2; inset:0; width:100%; height:100%; border:0; border-radius:inherit; background:transparent; cursor:pointer; }
+.catalog-genre-action:focus-visible { outline:3px solid #ad81df; outline-offset:-3px; }
+.catalog-layout { display:grid; gap:12px; }
+.catalog-layout .track-card { min-width:0; }
+.catalog-layout .track-meta { min-width:0; overflow-wrap:anywhere; }
+.catalog-layout .track-card img { object-fit:cover; }
+.catalog-layout .track-card button { min-width:44px; min-height:44px; }
+.catalog-layout .catalog-block { overflow-wrap:anywhere; }
+.catalog-layout .catalog-cover { display:block; max-width:min(100%,212px); border-radius:14px; margin-block:10px; }
+.catalog-layout select { min-width:0; }

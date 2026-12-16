@@ -1,0 +1,22 @@
+.workspace-view { color: #242035; }
+.workspace-view .workspace-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.workspace-view .workspace-heading img { width: 92px; height: 62px; object-fit: contain; border-radius: 14px; }
+.workspace-view .workspace-heading h1 { margin: 0; font-size: clamp(1.25rem, 4vw, 2rem); }
+.workspace-view .workspace-panel { padding: clamp(12px, 2.5vw, 22px); border: 1px solid #fff; border-radius: 20px; background: rgba(255,255,255,.66); box-shadow: 0 10px 30px rgba(72,55,121,.12); backdrop-filter: blur(16px); margin: 12px 0; }
+.workspace-view .workspace-tabs, .workspace-view .workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.workspace-view button { min-height: 44px; border-radius: 12px; padding: 7px 11px; white-space: normal; }
+.workspace-view button:focus-visible, .workspace-view :is(input,textarea,select):focus-visible { outline: 2px solid #6738ae; outline-offset: 2px; }
+.workspace-view button:not(.primary) { border: 1px solid #cbbddd; background: #fff; color: #322448; }
+.workspace-view button[aria-current=true] { background: #eae1fa; border-color: #8f6dca; }
+.workspace-view .workspace-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; }
+.workspace-view .workspace-stat { padding: 10px; border-radius: 12px; background: #f5efff; overflow-wrap: anywhere; }
+.workspace-view .workspace-stat strong { display: block; font-size: 1.35rem; }
+.workspace-view form { display: grid; gap: 10px; }
+.workspace-view label { display: grid; gap: 4px; }
+.workspace-view :is(input,textarea,select) { width: 100%; max-width: 100%; min-height: 44px; padding: 8px; color: #242035; background: #fff; border: 1px solid #cbbddd; border-radius: 10px; font-size: 1rem; }
+.workspace-view select[multiple] { min-height: 112px; }
+.workspace-view textarea { resize: vertical; min-height: 76px; }
+.workspace-view :is(p,code,strong) { overflow-wrap: anywhere; }
+.workspace-view .workspace-entry { padding: 12px 0; border-top: 1px solid #e4d9f2; }
+.workspace-view .workspace-entry audio { max-width: 100%; display: block; margin: 6px 0; }
+.workspace-view .workspace-cover { display: block; max-width: 128px; max-height: 128px; object-fit: contain; border-radius: 8px; }
