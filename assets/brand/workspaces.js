@@ -2,6 +2,7 @@
   const roles = {owner:'Owner', administrator:'Admin', moderator:'Moderator', artist:'Artist', listener:'Listener'};
   const statusLabels = {draft:'Drafts', pending:'Pending', published:'Published', rejected:'Rejected',
     approved:'Verified', open:'Open', closed:'Closed', report:'Report', support:'Support'};
+  const releaseTypes={single:'Single',ep:'EP',album:'Album'};
   const localeIndex = {ru:0,fr:1,es:2};
   const label = key => window.indieWorkspaceCopy[key]?.[localeIndex[document.documentElement.lang]] || key;
   function node(tag, text, attributes = {}) {
@@ -33,12 +34,13 @@
   }
   function statusText(value) { return label(statusLabels[value] || value); }
 
-  window.createIndieWorkspaces = function ({client, getUser, openAuth, openPassword, showView}) {
+  window.createIndieWorkspaces = function ({client, getUser, openAuth, openPassword, showView, openProfile, mainAudio}) {
     const view=document.getElementById('workspaceView');
     const title=view.querySelector('h1');
     const logo=view.querySelector('img');
     const tabs=view.querySelector('.workspace-tabs');
     const panel=view.querySelector('.workspace-content');
+    const banner=view.querySelector('.workspace-banner');
     const status=view.querySelector('[role=status]');
     const adminLink=document.getElementById('workspaceAdmin');
     const studioLink=document.getElementById('profileStudio');
@@ -54,16 +56,37 @@
     const errorMessage = error => error?.code==='42501' ? 'Access denied.' : 'The operation could not be completed.';
     const unwrap = result => { if(result.error) throw result.error; return result.data; };
     const rpc=async (name,args) => unwrap(await client.rpc(name,args));
+    const icon=kind=>window.indieDashboardIcon(kind);
+    const go=next=>{section=next;page=0;void render();};
+    function dashboardBox(target,caption,mark) {
+      const box=node('section',null,{class:'dashboard-box'});
+      const heading=node('h2',null);
+      heading.append(icon(mark),node('span',label(caption)));
+      box.append(heading);
+      target.append(box);
+      return box;
+    }
+    function shortcuts(target,items) {
+      const grid=node('div',null,{class:'dashboard-shortcuts'});
+      for(const [id,text,run] of items){
+        const control=button(text,run||(()=>go(id)));
+        control.prepend(icon(id));
+        grid.append(control);
+      }
+      target.append(grid);
+    }
+    const soon=(target)=>target.append(node('p',label('Coming soon'),{class:'dashboard-empty'}));
     const stats = (target, parts) => {
       const list=node('div',null,{class:'workspace-stats'});
-      for (const [caption,value] of parts) {
-        const item=node('div',label(caption),{class:'workspace-stat'});
-        item.append(node('strong',value));
+      for (const [caption,value,mark='analytics'] of parts) {
+        const item=node('div',null,{class:'workspace-stat'});
+        item.append(icon(mark),node('span',label(caption)),
+          node('strong',typeof value==='number'?new Intl.NumberFormat(document.documentElement.lang).format(value):value));
         list.append(item);
       }
       target.append(list);
     };
-    const empty=(target)=>target.append(node('p',label('No records yet.')));
+    const empty=(target)=>target.append(node('p',label('No records yet.'),{class:'dashboard-empty'}));
     const entry=(target,heading,detail) => {
       const item=node('article',null,{class:'workspace-entry'});
       item.append(node('strong',heading));
@@ -106,7 +129,8 @@
     };
     const genres=async()=>unwrap(await client.from('genres').select('id,name').order('name'));
     const adminTabs=()=>{
-      const items=[['overview','Overview'],['catalog','Catalog and moderation'],['reports','Reports and support']];
+      const items=[['overview','Overview'],['artist','Artists'],['releases','Releases'],['catalog','Catalog'],
+        ['moderation','Moderation'],['analytics','Listening analytics'],['reports','Reports and support']];
       if(access.admin_rank>=2) items.splice(1,0,['users','Users and roles'],['verification','Verification']);
       if(access.admin_rank>=2) items.push(['genres','Genres'],['audit','Audit log']);
       return items;
@@ -161,23 +185,10 @@
       if(row.release_date)item.append(node('p',row.release_date));
       if(row.credits)item.append(node('p',row.credits));
       if(row.description)item.append(node('p',row.description));
-      if(row.cover_path) {
-        const image=node('img',null,{class:'workspace-cover',alt:''});
-        void client.storage.from('covers').createSignedUrl(row.cover_path,60).then(({data})=>{
-          if(data?.signedUrl)image.src=data.signedUrl;
-        }).catch(()=>{});
-        item.append(image);
-      }
+      releaseCover(item,row.cover_path);
       for(const track of row.tracks||[]) {
         item.append(node('p',track.title));
-        if(track.audio_path&&row.status==='pending') {
-          const sample=button('Preview audio',action(async()=>{
-            const data=unwrap(await client.storage.from('audio').createSignedUrl(track.audio_path,60));
-            const audio=node('audio',null,{controls:'',src:data.signedUrl});
-            sample.replaceWith(audio);
-          },false));
-          item.append(sample);
-        }
+        if(track.audio_path&&row.status==='pending')addPreview(item,track.audio_path);
       }
       if(row.status==='pending'||(row.status==='published'&&access.admin_rank>=2)) {
         const box=node('form',null);
@@ -190,6 +201,30 @@
         }
         item.append(box);
       }
+    }
+    function releaseCover(target,path) {
+      if(!path)return;
+      const image=node('img',null,{class:'workspace-cover',alt:'',hidden:''});
+      void client.storage.from('covers').createSignedUrl(path,90).then(({data})=>{
+        if(data?.signedUrl){image.src=data.signedUrl;image.hidden=false;}
+      }).catch(()=>{});
+      target.prepend(image);
+    }
+    function stopPreviews() {
+      for(const player of panel.querySelectorAll('audio'))player.pause();
+    }
+    function addPreview(target,path) {
+      const trigger=button('Preview audio',action(async()=>{
+        const data=unwrap(await client.storage.from('audio').createSignedUrl(path,60));
+        if(!trigger.isConnected)return;
+        const player=node('audio',null,{controls:'',preload:'none',src:data.signedUrl});
+        player.addEventListener('play',()=>{
+          mainAudio?.pause();
+          for(const other of panel.querySelectorAll('audio'))if(other!==player)other.pause();
+        });
+        trigger.replaceWith(player);
+      },false));
+      target.append(trigger);
     }
     function supportCase(target,row,isAdmin) {
       const item=entry(target,statusText(row.kind)+' · '+statusText(row.status),row.message);
@@ -205,12 +240,52 @@
         await security(target);
         return;
       }
-      if(section==='overview') {
-        const data=await rpc('indie_admin_overview');
-        const listens=await rpc('indie_listen_stats',{artist:null});
-        stats(target,[['Qualified listens (30 days)',listens.listens],['Unique listeners (30 days)',listens.listeners],['Accounts',data.accounts],['Artists',data.artists],['Releases',data.releases],
-          ['Pending',data.pending],['Published',data.published],['Tracks',data.tracks],
-          ['Open cases',data.reports],['Verification',data.verification]]);
+      if(section==='overview'||section==='analytics') {
+        const [data,listens]=await Promise.all([rpc('indie_admin_overview'),rpc('indie_listen_stats',{artist:null})]);
+        if(section==='analytics') {
+          const analytics=dashboardBox(target,'Listening analytics','analytics');
+          stats(analytics,[['Qualified listens (30 days)',listens.listens,'play'],['Unique listeners (30 days)',listens.listeners,'users']]);
+          soon(dashboardBox(target,'Listening trends','activity'));
+          soon(dashboardBox(target,'Top genres','genres'));
+          return;
+        }
+        stats(dashboardBox(target,'Overview','overview'),[['Accounts',data.accounts,'users'],['Artists',data.artists,'artist'],
+          ['Releases',data.releases,'releases'],['Qualified listens (30 days)',listens.listens,'play']]);
+        const grid=node('div',null,{class:'dashboard-boxes'});
+        target.append(grid);
+        const activity=dashboardBox(grid,'Platform activity','activity');
+        stats(activity,[['Published',data.published,'releases'],['Pending',data.pending,'verification'],
+          ['Tracks',data.tracks,'releases'],['Open cases',data.reports,'reports']]);
+        const listening=dashboardBox(grid,'Listening analytics','analytics');
+        stats(listening,[['Unique listeners (30 days)',listens.listeners,'users']]);
+        listening.append(button('Listening analytics',()=>go('analytics')));
+        const quick=dashboardBox(grid,'Quick management','catalog');
+        shortcuts(quick,adminTabs().filter(([id])=>['users','artist','releases','catalog'].includes(id)));
+        const moderation=dashboardBox(grid,'Moderation queue','verification');
+        const rows=await rpc('indie_admin_records',{section:'catalog',page_offset:0});
+        const pending=rows.filter(row=>row.status==='pending').slice(0,3);
+        for(const item of pending)entry(moderation,item.title,item.artist_name+' · '+statusText(item.status));
+        if(!pending.length)empty(moderation);
+        moderation.append(button('Moderation',()=>go('moderation')));
+        if(access.admin_rank>=2) {
+          const events=dashboardBox(grid,'Recent activity','audit');
+          const rows=await rpc('indie_admin_records',{section:'audit',page_offset:0});
+          for(const row of rows.slice(0,5))entry(events,row.action,new Date(row.occurred_at).toLocaleString(document.documentElement.lang));
+          if(!rows.length)empty(events);
+          events.append(button('Audit log',()=>go('audit')));
+        }
+        return;
+      }
+      if(section==='artist') {
+        const rows=unwrap(await client.from('artists').select('id,artist_name,bio,verified')
+          .order('artist_name').order('id').range(page*25,page*25+24));
+        const list=dashboardBox(target,'Artists','artist');
+        for(const row of rows) {
+          const card=entry(list,row.artist_name,row.bio);
+          card.append(node('span',label(row.verified?'Verified':'Unverified'),{class:'dashboard-verified'}));
+        }
+        if(!rows.length)empty(list);
+        pager(list,rows.length);
         return;
       }
       if(section==='genres') {
@@ -223,11 +298,12 @@
         for(const row of await genres())makeGenre(row);
         return;
       }
-      const records=await rpc('indie_admin_records',{section,page_offset:page*25});
-      const renderers={users:adminUser,verification,catalog,reports:(parent,row)=>supportCase(parent,row,true),
+      const records=await rpc('indie_admin_records',{section:['releases','moderation'].includes(section)?'catalog':section,page_offset:page*25});
+      const filtered=section==='moderation'?records.filter(row=>row.status==='pending'):records;
+      const renderers={users:adminUser,verification,catalog,releases:catalog,moderation:catalog,reports:(parent,row)=>supportCase(parent,row,true),
         audit:(parent,row)=>entry(parent,row.action,new Date(row.occurred_at).toLocaleString()+' · '+row.target_id+' · '+JSON.stringify(row.details))};
-      for(const row of records) renderers[section](target,row);
-      if(!records.length)empty(target);
+      for(const row of filtered) renderers[section](target,row);
+      if(!filtered.length)empty(target);
       pager(target,records.length);
     }
 
@@ -266,6 +342,7 @@
         await rpc('indie_save_draft',{release:row?.id??null,artist:artist.id,title:name.value,kind:kind.value,
           date:date.value||null,credits:credits.value,description:description.value,cover:coverPath,
           genres:[...selected.selectedOptions].map(option=>option.value)});
+        if(section==='upload')section='releases';
       });
       const name=field(editor.container,'Release title','text',{required:'',maxlength:160},row?.title);
       const kind=field(editor.container,'Release type','select',{required:''});
@@ -280,12 +357,14 @@
       editor.finish();
     }
     function studioRelease(item, artist, row, allGenres, decisions) {
+      releaseCover(item,row.cover_path);
       if(row.status==='rejected') {
         if(decisions[row.id])item.append(node('p',decisions[row.id]));
         item.append(button('Reopen draft',action(()=>rpc('indie_reopen_rejected_release',{target_release:row.id}))));
       }
       for(const track of row.tracks||[]) {
         const trackEntry=entry(item,track.track_number+' · '+track.title);
+        if(track.audio_path)addPreview(trackEntry,track.audio_path);
         if(row.status==='draft') {
           const details=node('details',null);
           details.append(node('summary',label('Edit track')));
@@ -358,17 +437,61 @@
         }
         return;
       }
-      const allGenres=section==='releases'?await genres():null;
+      const allGenres=['releases','upload'].includes(section)?await genres():null;
       for(const artist of artists) {
+        if(section==='upload') {
+          draftForm(dashboardBox(target,'New draft','upload'),artist,null,allGenres);
+          continue;
+        }
         const data=await rpc('indie_studio_overview',{artist:artist.id});
-        if(section==='overview') {
-          entry(target,artist.artist_name);
+        if(['overview','analytics'].includes(section)) {
           const listens=await rpc('indie_listen_stats',{artist:artist.id});
-          stats(target,[['Qualified listens (30 days)',listens.listens],['Unique listeners (30 days)',listens.listeners],['Followers',data.followers],['Published',data.published],['Pending',data.pending],['Drafts',data.drafts]]);
+          if(section==='overview') {
+            const profile=dashboardBox(target,'Artist profile','artist');
+            const identity=node('div',null,{class:'dashboard-artist'});
+            const initial=node('span',Array.from(artist.artist_name)[0]?.toLocaleUpperCase(),{class:'dashboard-artist-initial','aria-hidden':'true'});
+            const info=node('div',null);
+            info.append(node('strong',artist.artist_name),node('span',label(artist.verified?'Verified':'Unverified'),{class:'dashboard-verified'}),
+              button('Edit artist profile',()=>go('artist')));
+            identity.append(initial,info);
+            profile.append(identity);
+            const uid=getUser().id;
+            const photo=await client.from('profiles').select('avatar_url').eq('id',uid).maybeSingle();
+            const avatar=photo.data?.avatar_url;
+            if(typeof avatar==='string'&&avatar.startsWith('profile-avatars/'+uid+'/')) {
+              const path=avatar.slice('profile-avatars/'.length);
+              if(/^[-a-f0-9]+\/[-a-f0-9]+\.jpg$/i.test(path)) {
+                const {data}=await client.storage.from('profile-avatars').createSignedUrl(path,120);
+                if(data?.signedUrl) {
+                  const img=node('img',null,{alt:'',src:data.signedUrl});
+                  img.addEventListener('error',()=>img.replaceWith(initial));
+                  initial.replaceWith(img);
+                }
+              }
+            }
+          }
+          stats(dashboardBox(target,'Listening statistics','analytics'),[['Qualified listens (30 days)',listens.listens,'play'],
+            ['Unique listeners (30 days)',listens.listeners,'headphones'],['Followers',data.followers,'users'],['Published',data.published,'releases']]);
+          if(section==='analytics') {
+            soon(dashboardBox(target,'Listening trends','activity'));
+            continue;
+          }
+          const grid=node('div',null,{class:'dashboard-boxes'});
+          target.append(grid);
+          const upload=dashboardBox(grid,'Upload new release','upload');
+          upload.append(node('p',label('Create a draft before adding your audio files.')),button('New draft',()=>go('upload'),true));
+          const releases=dashboardBox(grid,'Your releases','releases');
+          const recent=unwrap(await client.from('releases').select('id,title,release_type,status,cover_path')
+            .eq('artist_id',artist.id).order('created_at',{ascending:false}).limit(3));
+          for(const row of recent)releaseCover(entry(releases,row.title,label(releaseTypes[row.release_type]||'Release')+' · '+statusText(row.status)),row.cover_path);
+          if(!recent.length)empty(releases);
+          releases.append(button('Releases',()=>go('releases')));
+          const tools=dashboardBox(grid,'Quick tools','catalog');
+          shortcuts(tools,[['artist','Edit artist profile'],['releases','Releases'],['upload','New draft'],['analytics','Listening statistics']]);
           continue;
         }
         const releases=unwrap(await client.from('releases')
-          .select('id,title,release_type,release_date,status,credits,description,cover_path,tracks(id,title,track_number),release_genres(genre_id)')
+          .select('id,title,release_type,release_date,status,credits,description,cover_path,tracks(id,title,track_number,audio_path),release_genres(genre_id)')
           .eq('artist_id',artist.id).order('created_at',{ascending:false}).range(page*25,page*25+24));
         const details=node('details',null,{class:'workspace-panel'});
         details.append(node('summary',label('New draft')));
@@ -472,19 +595,31 @@
       const current=active;
       const staging=document.createDocumentFragment();
       const choices=current==='admin'&&access?.admin_rank?adminTabs():
-        current==='studio'&&access?.roles.includes('artist')?[['overview','Overview'],['artist','Artist profile'],['releases','Releases']]:[];
-      tabs.replaceChildren(...choices.map(([id,text])=>{
-        const tab=button(text,()=>{section=id;page=0;void render();});
+        current==='studio'&&access?.roles.includes('artist')?[['overview','Overview'],['releases','Releases'],['upload','Upload music'],
+          ['analytics','Listening statistics'],['artist','Artist profile']]:[];
+      const tabButtons=choices.map(([id,text])=>{
+        const tab=button(text,()=>go(id));
+        tab.prepend(icon(id));
         tab.setAttribute('aria-current',String(id===section));
         return tab;
-      }));
+      });
+      tabs.replaceChildren();
+      if(['admin','studio'].includes(current)) {
+        tabs.append(node('img',null,{src:'assets/brand/logos/indie-'+current+'.webp',alt:'',class:'dashboard-nav-brand'}));
+        tabs.append(...tabButtons.slice(0,4));
+        const more=node('details',null,{class:'dashboard-nav-more'});
+        more.append(node('summary',label('More')), ...tabButtons.slice(4));
+        more.open=window.matchMedia('(min-width: 1000px)').matches||choices.findIndex(([id])=>id===section)>=4;
+        shortcuts(more,[['overview','INDIE MUSIC',()=>showView('home',null,true)],['artist','INDIE PROFILE',openProfile]]);
+        tabs.append(more);
+      }
       announce('Waiting for data…');
       try {
         if(!access&&current!=='security')staging.append(node('p',label('This section is not available yet.')));
         else await {admin,studio,security,support}[current](staging);
-        if(token===generation) { panel.replaceChildren(staging);announce(''); }
+        if(token===generation) { stopPreviews();panel.replaceChildren(staging);announce(''); }
       } catch(error) {
-        if(token===generation) { panel.replaceChildren();announce(errorMessage(error)); }
+        if(token===generation) { stopPreviews();panel.replaceChildren();announce(errorMessage(error)); }
       }
     }
     async function open(screen) {
@@ -496,8 +631,22 @@
       title.textContent={admin:'INDIE ADMIN',studio:'INDIE STUDIO',security:label('Account security'),support:label('Reports and support')}[screen];
       logo.hidden=!['admin','studio'].includes(screen);
       if(!logo.hidden)logo.src='assets/brand/logos/indie-'+screen+'.webp';
+      const dashboard=!logo.hidden;
+      document.body.classList.toggle('workspace-dashboard',dashboard);
+      if(dashboard)view.dataset.dashboard=screen;else delete view.dataset.dashboard;
+      banner.hidden=!dashboard;
+      if(dashboard) {
+        const wave=icon('wave');
+        wave.classList.add('dashboard-wave');
+        const brand=node('strong',null);
+        brand.append(node('span','INDIE'),document.createTextNode(screen==='admin'?' MUSIC':' STUDIO'));
+        banner.replaceChildren(brand,node('p',label(screen==='admin'?'Platform control center':'Artist workspace')),
+          wave,icon('headphones'),node('img',null,{src:'assets/brand/photography/profile-studio-microphone.webp',alt:''}));
+        banner.lastElementChild.decoding='async';
+      }
       showView('workspaceView',null,true);
       title.focus();
+      stopPreviews();
       panel.replaceChildren();
       if(screen!=='security'&&!access)await refreshAccess();
       if(active===screen&&getUser())await render();
@@ -506,6 +655,7 @@
       generation++;
       if(!keepDestination)requestedScreen=null;
       active=access=null;
+      stopPreviews();
       panel.replaceChildren();
       tabs.replaceChildren();
       adminLink.hidden=true;
@@ -520,9 +670,11 @@
     supportLink.onclick=()=>void open('support');
     document.addEventListener('indie-view',event=>{
       if(event.detail==='profile')void refreshAccess();
-      if((active==='security'||(active==='admin'&&!access?.admin_rank))&&event.detail!=='workspaceView') {
+      if(event.detail!=='workspaceView')document.body.classList.remove('workspace-dashboard');
+      if(active&&event.detail!=='workspaceView') {
         generation++;
         active=null;
+        stopPreviews();
         panel.replaceChildren();
       }
     });
@@ -531,6 +683,7 @@
       if(view.classList.contains('active')&&active) {
         if(active==='security')return;
         if(active==='support')title.textContent=label('Reports and support');
+        if(active==='admin'||active==='studio')banner.querySelector('p').textContent=label(active==='admin'?'Platform control center':'Artist workspace');
         void render();
       }
     });

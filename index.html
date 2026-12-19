@@ -8,7 +8,7 @@
 <title>INDIE MUSIC — Your music space</title>
 <link rel="stylesheet" href="assets/brand/site.css?v=profile-header-2">
 <link rel="stylesheet" href="assets/brand/profile.css?v=profile-links-1">
-<link rel="stylesheet" href="assets/brand/workspaces.css">
+<link rel="stylesheet" href="assets/brand/workspaces.css?v=pearl-workspaces-1">
 <link rel="stylesheet" href="assets/brand/music-catalog.css">
 </head>
 <body>
@@ -150,6 +150,7 @@
 </section>
 <section class="view workspace-view" id="workspaceView" aria-labelledby="workspaceTitle">
 <header class="workspace-heading"><img hidden alt=""><h1 id="workspaceTitle" tabindex="-1" data-dynamic></h1></header>
+<div class="workspace-banner" hidden data-dynamic></div>
 <nav class="workspace-tabs" aria-label="Navigation" data-label="Navigation"></nav>
 <p role="status" aria-live="polite"></p>
 <div class="workspace-content workspace-panel" data-dynamic></div>
@@ -240,8 +241,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/brand/site.js?v=profile-links-1"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
-<script src="assets/brand/workspaces-i18n.js?v=profile-links-1"></script>
-<script src="assets/brand/workspaces.js?v=profile-links-2"></script>
+<script src="assets/brand/workspaces-i18n.js?v=pearl-workspaces-1"></script>
+<script src="assets/brand/workspace-dashboard.js"></script>
+<script src="assets/brand/workspaces.js?v=pearl-workspaces-1"></script>
 <script src="assets/brand/music-catalog-i18n.js"></script>
 <script src="assets/brand/music-catalog.js?v=profile-links-1"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
@@ -416,6 +418,7 @@ musicCatalog=window.createIndieCatalog({
 });
 const workspaces=window.createIndieWorkspaces({
   client:supabaseClient,getUser:()=>user,openPassword:()=>{setMode('change');open();},openAuth:()=>$('accountButton').click(),showView,
+  openProfile:()=>showProfile(), mainAudio:audio,
 });
 const avatarEditor=window.createProfileAvatarEditor({
   client:supabaseClient,

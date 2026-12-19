@@ -65,3 +65,29 @@ window.indieWorkspaceCopy = {
   'Accepted files: JPEG or PNG, up to 5 MB.':['JPEG или PNG до 5 МБ.','JPEG ou PNG, jusqu’à 5 Mo.','JPEG o PNG, hasta 5 MB.'],
   'Accepted audio files: up to 50 MB.':['Аудиофайлы до 50 МБ.','Fichiers audio jusqu’à 50 Mo.','Archivos de audio de hasta 50 MB.'],
 };
+
+Object.assign(window.indieWorkspaceCopy,{
+  'Catalog':['Каталог','Catalogue','Catálogo'],
+  'Moderation':['Модерация','Modération','Moderación'],
+  'Moderation queue':['Очередь модерации','File de modération','Cola de moderación'],
+  'Platform activity':['Активность платформы','Activité de la plateforme','Actividad de la plataforma'],
+  'Platform control center':['Управление платформой','Centre de gestion','Centro de gestión'],
+  'Listening analytics':['Аналитика прослушиваний','Analyse des écoutes','Análisis de escuchas'],
+  'Listening statistics':['Статистика прослушиваний','Statistiques d’écoute','Estadísticas de escucha'],
+  'Listening trends':['Динамика прослушиваний','Évolution des écoutes','Evolución de escuchas'],
+  'Top genres':['Популярные жанры','Genres populaires','Géneros populares'],
+  'Quick management':['Быстрое управление','Gestion rapide','Gestión rápida'],
+  'Recent activity':['Последние события','Activité récente','Actividad reciente'],
+  'Artist workspace':['Кабинет артиста','Espace artiste','Espacio del artista'],
+  'Upload music':['Загрузить музыку','Importer de la musique','Subir música'],
+  'Upload new release':['Новый релиз','Nouvelle sortie','Nuevo lanzamiento'],
+  'Your releases':['Мои релизы','Mes sorties','Mis lanzamientos'],
+  'Release':['Релиз','Sortie','Lanzamiento'],
+  'Edit artist profile':['Редактировать профиль артиста','Modifier le profil artiste','Editar perfil de artista'],
+  'Create a draft before adding your audio files.':['Сначала создайте черновик, затем добавьте аудиофайлы.','Créez un brouillon avant d’ajouter des fichiers audio.','Crea un borrador antes de añadir archivos de audio.'],
+  'Quick tools':['Быстрые действия','Raccourcis','Accesos rápidos'],
+  'Unverified':['Не верифицирован','Non vérifié','Sin verificar'],
+  'More':['Ещё','Plus','Más'],
+  'Coming soon':['Скоро','Bientôt','Próximamente'],
+  'EP':['EP','EP','EP']
+});
