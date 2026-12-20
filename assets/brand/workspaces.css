@@ -133,3 +133,35 @@
  .verification-header { grid-template-columns:auto minmax(0,1fr); }
  .verification-header .workspace-status-pill { grid-column:2;justify-self:start; }
 }
+
+.workspace-view .workspace-founder {
+  margin-block-start: .65rem;
+  min-inline-size: 0;
+}
+.workspace-view .workspace-founder > summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: .65rem .85rem;
+  border: 1px solid #fff;
+  border-radius: .85rem;
+  background: rgba(255, 255, 255, .74);
+  color: #432775;
+  box-shadow: 0 4px 12px rgba(64, 43, 96, .12);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.workspace-view .workspace-founder .workspace-panel {
+  margin-block-start: .6rem;
+}
+.workspace-view .workspace-founder-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+}
+.workspace-view .workspace-founder-consent input[type="checkbox"] {
+  flex: 0 0 1.15rem;
+  inline-size: 1.15rem;
+  min-block-size: 1.15rem;
+  margin: .15rem 0 0;
+  accent-color: #6b46ad;
+}

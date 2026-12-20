@@ -53,7 +53,11 @@
     const showLink = (link, visible) => { link.hidden=link.parentElement.hidden=!visible; };
     const paintMembership=()=>{membership.textContent=label(access?.roles.includes('owner')?'INDIE MUSIC OWNER':'INDIE MUSIC MEMBER');};
     const announce = key => { status.textContent=label(key); };
-    const errorMessage = error => error?.code==='42501' ? 'Access denied.' : 'The operation could not be completed.';
+    const errorMessage = error => ({
+      '42501':error?.message==='Fresh TOTP verification required'?'Enter a fresh authenticator code and try again.':'Access denied.',
+      founder_totp:'Authenticator verification failed. Try a current code.',
+      founder_input:'Complete the rights declaration and enter a six-digit code.'
+    })[error?.code] || 'The operation could not be completed.';
     const unwrap = result => { if(result.error) throw result.error; return result.data; };
     const rpc=async (name,args) => unwrap(await client.rpc(name,args));
     const icon=kind=>window.indieDashboardIcon(kind);
@@ -112,10 +116,10 @@
         } finally { loading=false; }
       };
     }
-    function form(target, text, handler) {
+    function form(target, text, handler, success) {
       const result=node('form',null,{class:'workspace-panel'});
       const submit=node('button',label(text),{type:'submit',class:'primary'});
-      result.addEventListener('submit',action(handler));
+      result.addEventListener('submit',action(handler,true,success));
       target.append(result);
       return {container:result,finish:()=>result.append(submit)};
     }
@@ -414,6 +418,56 @@
       editor.container.append(node('small',label('Accepted files: JPEG or PNG, up to 5 MB.')));
       editor.finish();
     }
+    async function founderAvailability() {
+      try {
+        // A null target and explicit refusal cannot publish a release. Only the expected
+        // validation errors confirm that the server passed its role and feature guards.
+        const {error}=await client.rpc('indie_founder_publish',{
+          target_release:null,accepts_responsibility:false,rights_statement:null
+        });
+        if(!((error?.code==='42501'&&error.message==='Fresh TOTP verification required')||
+          (error?.code==='22023'&&error.message==='Rights statement and explicit acceptance required')))return [];
+        const {totp}=unwrap(await client.auth.mfa.listFactors());
+        return (totp||[]).filter(factor=>factor.status==='verified');
+      } catch { return []; }
+    }
+    async function founderMedia(bucket,paths) {
+      try {
+        const items=unwrap(await client.storage.from(bucket).createSignedUrls([...new Set(paths)],60));
+        return new Set(items.filter(item=>item.signedUrl&&!item.error).map(item=>item.path));
+      } catch { return new Set(); }
+    }
+    function founderForm(item,row,factors) {
+      const userId=getUser()?.id, token=generation;
+      const details=node('details',null,{class:'workspace-founder'});
+      details.append(node('summary',label('Publish as Founder')));
+      const editor=form(details,'Confirm Founder Publication',async()=>{
+        const statement=rights.value.trim();
+        const verificationCode=code.value.trim();
+        if(!consent.checked||Array.from(statement).length<12||!/^[0-9]{6}$/.test(verificationCode)) {
+          throw {code:'founder_input'};
+        }
+        code.value='';
+        const verification=await client.auth.mfa.challengeAndVerify({
+          factorId:factorChoice?.value||factors[0].id,code:verificationCode
+        });
+        if(verification.error)throw {code:'founder_totp'};
+        if(getUser()?.id!==userId||generation!==token||!details.isConnected)return;
+        await rpc('indie_founder_publish',{target_release:row.id,accepts_responsibility:true,rights_statement:statement});
+      },'Founder release published.');
+      const rights=field(editor.container,'Rights declaration','textarea',{required:'',minlength:12,maxlength:1000});
+      const consent=node('input',null,{type:'checkbox',required:''});
+      const acceptance=node('label',null,{class:'workspace-founder-consent'});
+      acceptance.append(consent,node('span',label('I confirm I have the rights to publish this music and artwork and accept responsibility for this release.')));
+      editor.container.append(acceptance);
+      const factorChoice=factors.length>1?field(editor.container,'Authenticator','select'):null;
+      if(factorChoice)options(factorChoice,factors.map((factor,index)=>[factor.id,factor.friendly_name||String(index+1)]));
+      const code=field(editor.container,'Current six-digit authenticator code','text',
+        {required:'',inputmode:'numeric',autocomplete:'one-time-code',pattern:'[0-9]{6}',maxlength:6});
+      editor.container.prepend(node('p',label('Founder Publication is recorded in the audit log and grants no artist verification or independent approval.')));
+      editor.finish();
+      item.append(details);
+    }
     function studioRelease(item, artist, row, allGenres, decisions) {
       releaseCover(item,row.cover_path);
       if(row.status==='rejected') {
@@ -496,6 +550,8 @@
         return;
       }
       const allGenres=['releases','upload'].includes(section)?await genres():null;
+      const founderUser=access.roles.includes('owner')?getUser().id:null;
+      let founderCheck;
       for(const artist of artists) {
         if(section==='upload') {
           draftForm(dashboardBox(target,'New draft','upload'),artist,null,allGenres);
@@ -551,6 +607,18 @@
         const releases=unwrap(await client.from('releases')
           .select('id,title,release_type,release_date,status,credits,description,cover_path,tracks(id,title,track_number,audio_path),release_genres(genre_id)')
           .eq('artist_id',artist.id).order('created_at',{ascending:false}).range(page*25,page*25+24));
+        const ownedPath=path=>typeof path==='string'&&path.startsWith(founderUser+'/');
+        const candidates=founderUser?releases.filter(row=>row.status==='pending'&&row.title?.trim()&&row.credits?.trim()&&
+          releaseTypes[row.release_type]&&row.release_genres?.length&&ownedPath(row.cover_path)&&row.tracks?.length&&
+          row.tracks.every(track=>track.title?.trim()&&track.track_number>=1&&ownedPath(track.audio_path))):[];
+        const factors=candidates.length&&access.aal2?await (founderCheck??=founderAvailability()):[];
+        const [covers,audio]=factors.length?await Promise.all([
+          founderMedia('covers',candidates.map(row=>row.cover_path)),
+          founderMedia('audio',candidates.flatMap(row=>row.tracks.map(track=>track.audio_path)))
+        ]):[new Set(),new Set()];
+        const eligible=new Set(candidates.filter(row=>covers.has(row.cover_path)&&
+          row.tracks.every(track=>audio.has(track.audio_path))).map(row=>row.id));
+        if(candidates.length&&!access.aal2)target.append(button('Confirm two-factor authentication',()=>void open('security'),true));
         const details=node('details',null,{class:'workspace-panel'});
         details.append(node('summary',label('New draft')));
         draftForm(details,artist,null,allGenres);
@@ -559,6 +627,7 @@
           const item=entry(target,row.title);
           item.append(pill(row.status));
           studioRelease(item,artist,row,allGenres,data.decisions);
+          if(eligible.has(row.id))founderForm(item,row,factors);
         }
         if(!releases.length)empty(target);
         if(artists.length===1)pager(target,releases.length);

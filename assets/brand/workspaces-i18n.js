@@ -1,4 +1,15 @@
 window.indieWorkspaceCopy = {
+  "Publish as Founder":["Опубликовать как основатель", "Publier en tant que fondateur", "Publicar como fundador"],
+  "Confirm Founder Publication":["Подтвердить публикацию основателя", "Confirmer la publication du fondateur", "Confirmar publicación del fundador"],
+  "Founder Publication is recorded in the audit log and grants no artist verification or independent approval.":["Публикация основателя фиксируется в журнале. Она не даёт верификацию артиста и не считается независимым одобрением.", "La publication du fondateur est inscrite au journal d’audit. Elle ne vaut ni vérification de l’artiste ni approbation indépendante.", "La publicación del fundador se registra en la auditoría. No equivale a verificar al artista ni a una aprobación independiente."],
+  "Rights declaration":["Заявление о правах", "Déclaration des droits", "Declaración de derechos"],
+  "I confirm I have the rights to publish this music and artwork and accept responsibility for this release.":["Подтверждаю, что имею право публиковать музыку и обложку и беру ответственность за релиз.", "Je confirme détenir les droits de publication de cette musique et de cette pochette et j’assume la responsabilité de cette sortie.", "Confirmo que tengo derecho a publicar esta música y su portada y que asumo la responsabilidad del lanzamiento."],
+  "Current six-digit authenticator code":["Текущий шестизначный код из приложения", "Code actuel à six chiffres de l’application", "Código actual de seis dígitos de la aplicación"],
+  "Founder release published.":["Релиз опубликован основателем.", "Publication du fondateur effectuée.", "Lanzamiento publicado por el fundador."],
+  "Enter a fresh authenticator code and try again.":["Введите новый код из приложения и повторите попытку.", "Saisissez un nouveau code de l’application et réessayez.", "Introduce un código nuevo de la aplicación e inténtalo otra vez."],
+  "Authenticator verification failed. Try a current code.":["Код не подтверждён. Введите текущий код из приложения.", "Le code n’a pas été validé. Essayez le code actuel.", "No se validó el código. Prueba con el código actual."],
+  "Complete the rights declaration and enter a six-digit code.":["Заполните заявление о правах и введите шестизначный код.", "Remplissez la déclaration des droits et saisissez un code à six chiffres.", "Completa la declaración de derechos e introduce un código de seis dígitos."],
+
   'Overview':['Обзор','Vue d’ensemble','Resumen'], 'Users and roles':['Пользователи и роли','Utilisateurs et rôles','Usuarios y roles'],
   'Verification':['Верификация','Vérification','Verificación'], 'Catalog and moderation':['Каталог и модерация','Catalogue et modération','Catálogo y moderación'],
   'Genres':['Жанры','Genres','Géneros'], 'Reports and support':['Жалобы и обращения','Signalements et assistance','Denuncias y soporte'],
