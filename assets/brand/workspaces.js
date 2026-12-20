@@ -57,6 +57,7 @@
     const unwrap = result => { if(result.error) throw result.error; return result.data; };
     const rpc=async (name,args) => unwrap(await client.rpc(name,args));
     const icon=kind=>window.indieDashboardIcon(kind);
+    const workspaceLogo=kind=>'assets/brand/logos/'+(kind==='admin'?'indie-admin-transparent.png':'indie-studio-transparent.svg');
     const go=next=>{section=next;page=0;void render();};
     function dashboardBox(target,caption,mark) {
       const box=node('section',null,{class:'dashboard-box'});
@@ -121,11 +122,9 @@
     const pager=(target,length)=>{
       const bar=node('div',null,{class:'workspace-actions'});
       for(const [text,change,disabled] of [['Previous page',-1,page===0],['Next page',1,length<25]]) {
-        const item=button(text,()=>{page+=change;void render();});
-        item.disabled=disabled;
-        bar.append(item);
+        if(!disabled)bar.append(button(text,()=>{page+=change;void render();}));
       }
-      target.append(bar);
+      if(bar.childElementCount)target.append(bar);
     };
     const genres=async()=>unwrap(await client.from('genres').select('id,name').order('name'));
     const adminTabs=()=>{
@@ -168,8 +167,47 @@
         action(()=>rpc('indie_set_role',{target_user:row.id,role_name:role.value,enabled}))));
       item.append(box);
     }
-    function verification(target,row) {
-      const item=entry(target,row.artist_name,statusText(row.status)+' · '+row.note);
+    const auditLabels={
+      'role.granted':'Role granted','role.revoked':'Role revoked','owner.bootstrapped':'Owner assigned',
+      'owner.artist_enabled':'Artist profile access enabled','artist.verification_changed':'Artist verification updated',
+      'verification.decided':'Verification decision recorded','release.approved':'Release approved',
+      'release.rejected':'Release rejected','release.unpublished':'Release unpublished',
+      'release.founder_published':'Founder Publication','genre.saved':'Genre saved','case.closed':'Support case closed'
+    };
+    const auditText=row=>label(auditLabels[row.action]||'Administrative action');
+    const dateText=value=>value?new Date(value).toLocaleString(document.documentElement.lang):'';
+    const pill=status=>node('span',status==='draft'?label('Draft'):statusText(status),{class:'workspace-status-pill','data-status':status});
+    function verification(target,row,artist) {
+      const item=node('article',null,{class:'verification-card'});
+      const header=node('div',null,{class:'verification-header'});
+      const initial=node('span',Array.from(row.artist_name||'♪')[0].toLocaleUpperCase(),{class:'dashboard-artist-initial','aria-hidden':'true'});
+      const identity=node('div',null);
+      identity.append(node('strong',row.artist_name),node('time',dateText(row.created_at),{datetime:row.created_at}));
+      header.append(initial,identity,pill(row.status));
+      item.append(header,node('p',row.note));
+      target.append(item);
+      if(artist?.user_id===getUser()?.id) {
+        void client.from('profiles').select('avatar_url').eq('id',artist.user_id).maybeSingle().then(({data})=>{
+          const prefix='profile-avatars/'+artist.user_id+'/';
+          if(!data?.avatar_url?.startsWith(prefix))return;
+          return client.storage.from('profile-avatars').createSignedUrl(data.avatar_url.slice('profile-avatars/'.length),90).then(photo=>{
+            if(!photo.data?.signedUrl||getUser()?.id!==artist.user_id)return;
+            const img=node('img',null,{src:photo.data.signedUrl,alt:''});
+            img.addEventListener('error',()=>img.replaceWith(initial));
+            initial.replaceWith(img);
+          });
+        }).catch(()=>{});
+      } else if(artist?.avatar_url) {
+        try {
+          const url=new URL(artist.avatar_url);
+          if(url.origin===new URL(client.supabaseUrl).origin&&url.pathname.startsWith('/storage/v1/object/public/')) {
+            const img=node('img',null,{src:url.href,alt:''});
+            img.addEventListener('error',()=>img.replaceWith(initial));
+            initial.replaceWith(img);
+          }
+        } catch { /* The initial is the fallback when an avatar URL is unavailable. */ }
+      }
+      if(access.admin_rank<2||!artist?.user_id||artist.user_id===getUser()?.id)return;
       if(row.status!=='pending') {
         if(row.verified)item.append(button('Revoke verification',
           action(()=>rpc('indie_verify_artist',{target_artist:row.artist_id,is_verified:false}))));
@@ -180,8 +218,9 @@
         action(()=>rpc('indie_decide_verification',{request_id:row.id,approve}))));
       item.append(bar);
     }
-    function catalog(target,row) {
-      const item=entry(target,row.title,row.artist_name+' · '+statusText(row.status));
+    function catalog(target,row,mayReview) {
+      const item=entry(target,row.title,row.artist_name);
+      item.append(pill(row.status));
       if(row.release_date)item.append(node('p',row.release_date));
       if(row.credits)item.append(node('p',row.credits));
       if(row.description)item.append(node('p',row.description));
@@ -190,7 +229,7 @@
         item.append(node('p',track.title));
         if(track.audio_path&&row.status==='pending')addPreview(item,track.audio_path);
       }
-      if(row.status==='pending'||(row.status==='published'&&access.admin_rank>=2)) {
+      if((row.status==='pending'&&mayReview)||(row.status==='published'&&access.admin_rank>=2)) {
         const box=node('form',null);
         const reason=field(box,'Decision reason','textarea',{maxlength:1000});
         if(row.status==='pending') {
@@ -270,7 +309,7 @@
         if(access.admin_rank>=2) {
           const events=dashboardBox(grid,'Recent activity','audit');
           const rows=await rpc('indie_admin_records',{section:'audit',page_offset:0});
-          for(const row of rows.slice(0,5))entry(events,row.action,new Date(row.occurred_at).toLocaleString(document.documentElement.lang));
+          for(const row of rows.slice(0,5))entry(events,auditText(row),dateText(row.occurred_at));
           if(!rows.length)empty(events);
           events.append(button('Audit log',()=>go('audit')));
         }
@@ -282,7 +321,7 @@
         const list=dashboardBox(target,'Artists','artist');
         for(const row of rows) {
           const card=entry(list,row.artist_name,row.bio);
-          card.append(node('span',label(row.verified?'Verified':'Unverified'),{class:'dashboard-verified'}));
+          card.append(row.verified?pill('approved'):node('span',label('Unverified'),{class:'workspace-status-pill'}));
         }
         if(!rows.length)empty(list);
         pager(list,rows.length);
@@ -300,9 +339,28 @@
       }
       const records=await rpc('indie_admin_records',{section:['releases','moderation'].includes(section)?'catalog':section,page_offset:page*25});
       const filtered=section==='moderation'?records.filter(row=>row.status==='pending'):records;
-      const renderers={users:adminUser,verification,catalog,releases:catalog,moderation:catalog,reports:(parent,row)=>supportCase(parent,row,true),
-        audit:(parent,row)=>entry(parent,row.action,new Date(row.occurred_at).toLocaleString()+' · '+row.target_id+' · '+JSON.stringify(row.details))};
-      for(const row of filtered) renderers[section](target,row);
+      let artistById=new Map(), releaseById=new Map();
+      if(filtered.length&&section==='verification') {
+        const artists=unwrap(await client.from('artists').select('id,user_id,avatar_url').in('id',filtered.map(row=>row.artist_id)));
+        artistById=new Map(artists.map(artist=>[artist.id,artist]));
+      } else if(filtered.some(row=>row.status==='pending')&&['catalog','releases','moderation'].includes(section)) {
+        const releases=unwrap(await client.from('releases').select('id,artists(user_id)').in('id',filtered.filter(row=>row.status==='pending').map(row=>row.id)));
+        releaseById=new Map(releases.map(row=>[row.id,row.artists?.user_id]));
+      }
+      for(const row of filtered) {
+        if(section==='verification')verification(target,row,artistById.get(row.artist_id));
+        else if(['catalog','releases','moderation'].includes(section)) {
+          const owner=releaseById.get(row.id);
+          catalog(target,row,access.admin_rank>=1&&!!owner&&owner!==getUser()?.id);
+        } else if(section==='users')adminUser(target,row);
+        else if(section==='reports')supportCase(target,row,true);
+        else if(section==='audit') {
+          const item=entry(target,auditText(row),dateText(row.occurred_at));
+          const details=node('details',null);
+          details.append(node('summary',label('Event details')),node('code',[row.target_id,JSON.stringify(row.details)].filter(Boolean).join(' · ')));
+          item.append(details);
+        }
+      }
       if(!filtered.length)empty(target);
       pager(target,records.length);
     }
@@ -451,7 +509,7 @@
             const identity=node('div',null,{class:'dashboard-artist'});
             const initial=node('span',Array.from(artist.artist_name)[0]?.toLocaleUpperCase(),{class:'dashboard-artist-initial','aria-hidden':'true'});
             const info=node('div',null);
-            info.append(node('strong',artist.artist_name),node('span',label(artist.verified?'Verified':'Unverified'),{class:'dashboard-verified'}),
+            info.append(node('strong',artist.artist_name),artist.verified?pill('approved'):node('span',label('Unverified'),{class:'workspace-status-pill'}),
               button('Edit artist profile',()=>go('artist')));
             identity.append(initial,info);
             profile.append(identity);
@@ -497,7 +555,11 @@
         details.append(node('summary',label('New draft')));
         draftForm(details,artist,null,allGenres);
         target.append(details);
-        for (const row of releases)studioRelease(entry(target,row.title,statusText(row.status)),artist,row,allGenres,data.decisions);
+        for(const row of releases) {
+          const item=entry(target,row.title);
+          item.append(pill(row.status));
+          studioRelease(item,artist,row,allGenres,data.decisions);
+        }
         if(!releases.length)empty(target);
         if(artists.length===1)pager(target,releases.length);
       }
@@ -605,7 +667,7 @@
       });
       tabs.replaceChildren();
       if(['admin','studio'].includes(current)) {
-        tabs.append(node('img',null,{src:'assets/brand/logos/indie-'+current+'.webp',alt:'',class:'dashboard-nav-brand'}));
+        tabs.append(node('img',null,{src:workspaceLogo(current),alt:'',class:'dashboard-nav-brand'}));
         tabs.append(...tabButtons.slice(0,4));
         const more=node('details',null,{class:'dashboard-nav-more'});
         more.append(node('summary',label('More')), ...tabButtons.slice(4));
@@ -630,7 +692,7 @@
       page=0;
       title.textContent={admin:'INDIE ADMIN',studio:'INDIE STUDIO',security:label('Account security'),support:label('Reports and support')}[screen];
       logo.hidden=!['admin','studio'].includes(screen);
-      if(!logo.hidden)logo.src='assets/brand/logos/indie-'+screen+'.webp';
+      if(!logo.hidden)logo.src=workspaceLogo(screen);
       const dashboard=!logo.hidden;
       document.body.classList.toggle('workspace-dashboard',dashboard);
       if(dashboard)view.dataset.dashboard=screen;else delete view.dataset.dashboard;
@@ -639,7 +701,7 @@
         const wave=icon('wave');
         wave.classList.add('dashboard-wave');
         const brand=node('strong',null);
-        brand.append(node('span','INDIE'),document.createTextNode(screen==='admin'?' MUSIC':' STUDIO'));
+        brand.append(node('span','INDIE'),document.createTextNode(screen==='admin'?' ADMIN':' STUDIO'));
         banner.replaceChildren(brand,node('p',label(screen==='admin'?'Platform control center':'Artist workspace')),
           wave,icon('headphones'),node('img',null,{src:'assets/brand/photography/profile-studio-microphone.webp',alt:''}));
         banner.lastElementChild.decoding='async';

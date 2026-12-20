@@ -91,3 +91,20 @@ Object.assign(window.indieWorkspaceCopy,{
   'Coming soon':['Скоро','Bientôt','Próximamente'],
   'EP':['EP','EP','EP']
 });
+Object.assign(window.indieWorkspaceCopy,{
+  'Role granted':['Роль назначена','Rôle attribué','Rol asignado'],
+  'Role revoked':['Роль отозвана','Rôle retiré','Rol revocado'],
+  'Owner assigned':['Владелец назначен','Propriétaire désigné','Propietario asignado'],
+  'Artist profile access enabled':['Кабинет артиста подключён','Espace artiste activé','Espacio de artista activado'],
+  'Artist verification updated':['Верификация артиста обновлена','Vérification de l’artiste mise à jour','Verificación del artista actualizada'],
+  'Verification decision recorded':['Записано решение по верификации','Décision de vérification enregistrée','Decisión de verificación registrada'],
+  'Release approved':['Релиз одобрен','Sortie approuvée','Lanzamiento aprobado'],
+  'Release rejected':['Релиз отклонён','Sortie refusée','Lanzamiento rechazado'],
+  'Release unpublished':['Релиз снят с публикации','Sortie dépubliée','Lanzamiento retirado'],
+  'Founder Publication':['Публикация основателем','Publication par le fondateur','Publicación por el fundador'],
+  'Genre saved':['Жанр сохранён','Genre enregistré','Género guardado'],
+  'Support case closed':['Обращение закрыто','Demande clôturée','Caso cerrado'],
+  'Administrative action':['Административное действие','Action administrative','Acción administrativa'],
+  'Event details':['Подробности события','Détails de l’événement','Detalles del evento']
+});
+window.indieWorkspaceCopy.Draft=['Черновик','Brouillon','Borrador'];
