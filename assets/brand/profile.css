@@ -83,7 +83,6 @@
 }
 .profile-brand-logo,.profile-studio img {
   object-fit: contain;
-  filter: drop-shadow(0 0 7px #f2dfffaa);
 }
 .profile-microphone {
   position: absolute; z-index: -1; pointer-events: none;
@@ -200,3 +199,16 @@ button.profile-row:hover { background: #f1d9ff21; }
 .profile-photo-field input[type="file"] { width: 100%; }
 #profilePhotoCrop { display: block; width: min(100%, 220px); height: auto; border-radius: 50%; margin-block: 10px; }
 #profilePhotoRemove { margin-top: 6px; color: #ff899b; }
+
+
+.account-symbol .account-symbol-white { display: none; }
+body.profile-open .account-symbol img { display: none; }
+body.profile-open .account-symbol .account-symbol-white {
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+.profile-workspace-card b { color: #fff; }
