@@ -224,14 +224,41 @@
   color: #4e2d73;
 }
 .release-wizard nav button[aria-current] { color: var(--wizard-accent); border-bottom-color: var(--wizard-accent); }
-.release-wizard nav button[aria-current] span,.release-wizard [aria-pressed="true"],.release-wizard .primary {
+.release-wizard nav button[aria-current] span,.release-wizard .primary {
   background: var(--wizard-fill);
   color: white;
 }
 .release-wizard nav button:disabled { opacity: .83; }
 .release-wizard .release-wizard-card { display: grid; gap: .8rem; min-width: 0; }
 .release-types { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.release-types button { display: grid; justify-items: center; align-content: center; gap: .25rem; min-width: 0; }
+.workspace-view .release-types button[aria-pressed] {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .25rem;
+  min-width: 0;
+  min-height: 62px;
+  border: 1px solid #ded6e9;
+  background: #fff;
+  color: #282530;
+}
+.workspace-view .release-types button[aria-pressed="true"] {
+  border-color: #7c3aed;
+  background: #f1e8ff;
+}
+.workspace-view .release-types button[aria-pressed="true"] svg { color: #7c3aed; }
+.workspace-view .release-types button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: .36rem;
+  inset-inline-end: .5rem;
+  width: .35rem;
+  height: .6rem;
+  border: solid #7c3aed;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
 .release-types svg { width: 1.35rem; height: 1.35rem; }
 .release-wizard textarea { min-height: 3.1rem; }
 .release-genre-list { display: flex; flex-wrap: wrap; gap: .35rem; max-height: 12rem; overflow: auto; padding: .2rem; }
