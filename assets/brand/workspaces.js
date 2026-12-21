@@ -49,6 +49,11 @@
     const supportLink=document.getElementById('workspaceSupport');
     let active, section, requestedScreen, page=0, generation=0, loading=false;
     let access=null;
+    let editingRelease=null;
+    const drafts=new Map();
+    window.addEventListener('beforeunload',event=>{
+      if([...drafts.values()].some(state=>state.dirty||state.busy))event.preventDefault();
+    });
 
     const showLink = (link, visible) => { link.hidden=link.parentElement.hidden=!visible; };
     const paintMembership=()=>{membership.textContent=label(access?.roles.includes('owner')?'INDIE MUSIC OWNER':'INDIE MUSIC MEMBER');};
@@ -62,7 +67,13 @@
     const rpc=async (name,args) => unwrap(await client.rpc(name,args));
     const icon=kind=>window.indieDashboardIcon(kind);
     const workspaceLogo=kind=>'assets/brand/logos/'+(kind==='admin'?'indie-admin-transparent.png':'indie-studio-transparent.svg');
-    const go=next=>{section=next;page=0;void render();};
+    const go=(next,release=null)=>{
+      if([...drafts.values()].some(state=>state.busy))return;
+      section=next;
+      editingRelease=release;
+      page=0;
+      void render();
+    };
     function dashboardBox(target,caption,mark) {
       const box=node('section',null,{class:'dashboard-box'});
       const heading=node('h2',null);
@@ -398,25 +409,31 @@
         URL.revokeObjectURL(source);
       }
     }
-    function draftForm(target, artist, row, allGenres) {
-      const editor=form(target,'Save draft',async()=>{
-        const coverPath=(await upload('covers',cover.files[0]))||row?.cover_path||null;
-        await rpc('indie_save_draft',{release:row?.id??null,artist:artist.id,title:name.value,kind:kind.value,
-          date:date.value||null,credits:credits.value,description:description.value,cover:coverPath,
-          genres:[...selected.selectedOptions].map(option=>option.value)});
-        if(section==='upload')section='releases';
+    function releaseWizard(target, artist, row, allGenres) {
+      const key=row?.id||'new:'+artist.id;
+      let state=drafts.get(key);
+      if(!state) {
+        state={step:0,dirty:false,busy:false,release:{
+          id:row?.id??null,title:row?.title??'',release_type:row?.release_type??'single',
+          release_date:row?.release_date??'',credits:row?.credits??'',description:row?.description??'',
+          cover_path:row?.cover_path??null,genreIds:(row?.release_genres||[]).map(genre=>String(genre.genre_id)),
+          tracks:(row?.tracks||[]).slice().sort((a,b)=>a.track_number-b.track_number)
+        }};
+        drafts.set(key,state);
+      }
+      const user=getUser().id;
+      window.mountIndieReleaseWizard({
+        target,state,artist,genres:allGenres,client,rpc,upload,audioDuration,node,label,field,button,icon,unwrap,
+        preview:addPreview,coverPreview:releaseCover,stopPreviews,
+        current:()=>getUser()?.id===user&&active==='studio'&&section==='upload',
+        saved:()=>{
+          if(state.release.id&&key!==state.release.id)drafts.set(state.release.id,state);
+        },
+        submitted:()=>{
+          for(const [draftKey,value] of drafts)if(value===state)drafts.delete(draftKey);
+          go('releases');
+        }
       });
-      const name=field(editor.container,'Release title','text',{required:'',maxlength:160},row?.title);
-      const kind=field(editor.container,'Release type','select',{required:''});
-      options(kind,[['single',label('Single')],['ep','EP'],['album',label('Album')]],row?[row.release_type]:['single']);
-      const date=field(editor.container,'Release date','date',{},row?.release_date);
-      const credits=field(editor.container,'Credits','textarea',{maxlength:1000},row?.credits);
-      const description=field(editor.container,'Description','textarea',{maxlength:2000},row?.description);
-      const selected=field(editor.container,'Select genres (up to eight)','select',{multiple:''});
-      options(selected,allGenres.map(g=>[g.id,g.name]),(row?.release_genres||[]).map(g=>g.genre_id));
-      const cover=field(editor.container,'Cover image','file',{accept:'image/jpeg,image/png'});
-      editor.container.append(node('small',label('Accepted files: JPEG or PNG, up to 5 MB.')));
-      editor.finish();
     }
     async function founderAvailability() {
       try {
@@ -468,51 +485,17 @@
       editor.finish();
       item.append(details);
     }
-    function studioRelease(item, artist, row, allGenres, decisions) {
+    function studioRelease(item, row, decisions) {
       releaseCover(item,row.cover_path);
       if(row.status==='rejected') {
         if(decisions[row.id])item.append(node('p',decisions[row.id]));
         item.append(button('Reopen draft',action(()=>rpc('indie_reopen_rejected_release',{target_release:row.id}))));
       }
-      for(const track of row.tracks||[]) {
+      if(row.status==='draft')item.append(button('Edit draft',()=>go('upload',row),true));
+      else for(const track of row.tracks||[]) {
         const trackEntry=entry(item,track.track_number+' · '+track.title);
         if(track.audio_path)addPreview(trackEntry,track.audio_path);
-        if(row.status==='draft') {
-          const details=node('details',null);
-          details.append(node('summary',label('Edit track')));
-          const edit=form(details,'Save',async()=>{
-            const audioPath=await upload('audio',file.files[0]);
-            const changes={title:name.value.trim(),track_number:Number(position.value)};
-            if(audioPath) {
-              changes.audio_path=audioPath;
-              changes.duration_seconds=await audioDuration(file.files[0]);
-            }
-            unwrap(await client.from('tracks').update(changes).eq('id',track.id).select('id').single());
-          });
-          const name=field(edit.container,'Track title','text',{required:'',maxlength:160},track.title);
-          const position=field(edit.container,'Track number','number',{min:1,max:999,required:''},track.track_number);
-          const file=field(edit.container,'Audio file','file',{accept:'audio/*'});
-          edit.finish();
-          trackEntry.append(details,button('Remove track',action(async()=>{
-            unwrap(await client.from('tracks').delete().eq('id',track.id).select('id').single());
-          })));
-        }
       }
-      if(row.status!=='draft')return;
-      draftForm(item,artist,row,allGenres);
-      const uploadTrack=form(item,'Add track',async()=>{
-        const audioPath=await upload('audio',file.files[0]);
-        const duration=await audioDuration(file.files[0]);
-        unwrap(await client.from('tracks').insert({release_id:row.id,title:titleField.value.trim(),track_number:Number(number.value),audio_path:audioPath,duration_seconds:duration})
-          .select('id').single());
-      });
-      const titleField=field(uploadTrack.container,'Track title','text',{required:'',maxlength:160});
-      const number=field(uploadTrack.container,'Track number','number',{min:1,max:999,required:''},
-        1+Math.max(0,...(row.tracks||[]).map(track=>track.track_number)));
-      const file=field(uploadTrack.container,'Audio file','file',{accept:'audio/*',required:''});
-      uploadTrack.container.append(node('small',label('Accepted audio files: up to 50 MB.')));
-      uploadTrack.finish();
-      item.append(button('Submit for review',action(()=>rpc('indie_submit_release',{target_release:row.id})),true));
     }
     async function studio(target) {
       if(!access.roles.includes('artist')) {
@@ -549,12 +532,12 @@
         }
         return;
       }
-      const allGenres=['releases','upload'].includes(section)?await genres():null;
+      const allGenres=section==='upload'?await genres():null;
       const founderUser=access.roles.includes('owner')?getUser().id:null;
       let founderCheck;
       for(const artist of artists) {
         if(section==='upload') {
-          draftForm(dashboardBox(target,'New draft','upload'),artist,null,allGenres);
+          if(!editingRelease||editingRelease.artist_id===artist.id)releaseWizard(target,artist,editingRelease,allGenres);
           continue;
         }
         const data=await rpc('indie_studio_overview',{artist:artist.id});
@@ -605,7 +588,7 @@
           continue;
         }
         const releases=unwrap(await client.from('releases')
-          .select('id,title,release_type,release_date,status,credits,description,cover_path,tracks(id,title,track_number,audio_path),release_genres(genre_id)')
+          .select('id,artist_id,title,release_type,release_date,status,credits,description,cover_path,tracks(id,title,track_number,audio_path,duration_seconds),release_genres(genre_id)')
           .eq('artist_id',artist.id).order('created_at',{ascending:false}).range(page*25,page*25+24));
         const ownedPath=path=>typeof path==='string'&&path.startsWith(founderUser+'/');
         const candidates=founderUser?releases.filter(row=>row.status==='pending'&&row.title?.trim()&&row.credits?.trim()&&
@@ -619,14 +602,17 @@
         const eligible=new Set(candidates.filter(row=>covers.has(row.cover_path)&&
           row.tracks.every(track=>audio.has(track.audio_path))).map(row=>row.id));
         if(candidates.length&&!access.aal2)target.append(button('Confirm two-factor authentication',()=>void open('security'),true));
-        const details=node('details',null,{class:'workspace-panel'});
-        details.append(node('summary',label('New draft')));
-        draftForm(details,artist,null,allGenres);
-        target.append(details);
+        target.append(button('New draft',()=>{
+          const key='new:'+artist.id;
+          const previous=drafts.get(key);
+          if(previous?.busy||(previous?.dirty&&!window.confirm(label('Discard unsaved changes?'))))return;
+          drafts.delete(key);
+          go('upload');
+        },true));
         for(const row of releases) {
           const item=entry(target,row.title);
           item.append(pill(row.status));
-          studioRelease(item,artist,row,allGenres,data.decisions);
+          studioRelease(item,row,data.decisions);
           if(eligible.has(row.id))founderForm(item,row,factors);
         }
         if(!releases.length)empty(target);
@@ -737,12 +723,14 @@
       tabs.replaceChildren();
       if(['admin','studio'].includes(current)) {
         tabs.append(node('img',null,{src:workspaceLogo(current),alt:'',class:'dashboard-nav-brand'}));
-        tabs.append(...tabButtons.slice(0,4));
-        const more=node('details',null,{class:'dashboard-nav-more'});
-        more.append(node('summary',label('More')), ...tabButtons.slice(4));
-        more.open=window.matchMedia('(min-width: 1000px)').matches||choices.findIndex(([id])=>id===section)>=4;
-        shortcuts(more,[['overview','INDIE MUSIC',()=>showView('home',null,true)],['artist','INDIE PROFILE',openProfile]]);
-        tabs.append(more);
+        tabs.append(...(current==='studio'?tabButtons:tabButtons.slice(0,4)));
+        if(current==='admin') {
+          const more=node('details',null,{class:'dashboard-nav-more'});
+          more.append(node('summary',label('More')), ...tabButtons.slice(4));
+          more.open=window.matchMedia('(min-width: 1000px)').matches||choices.findIndex(([id])=>id===section)>=4;
+          shortcuts(more,[['overview','INDIE MUSIC',()=>showView('home',null,true)],['artist','INDIE PROFILE',openProfile]]);
+          tabs.append(more);
+        }
       }
       announce('Waiting for data…');
       try {
@@ -786,6 +774,8 @@
       generation++;
       if(!keepDestination)requestedScreen=null;
       active=access=null;
+      editingRelease=null;
+      drafts.clear();
       stopPreviews();
       panel.replaceChildren();
       tabs.replaceChildren();
