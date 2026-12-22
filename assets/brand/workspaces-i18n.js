@@ -1,4 +1,16 @@
 window.indieWorkspaceCopy = {
+  "My Artists":["Мои артисты", "Mes artistes", "Mis artistas"],
+  "Active artist":["Активный артист", "Artiste actif", "Artista activo"],
+  "Artist profile owner":["Владелец профиля", "Propriétaire du profil", "Titular del perfil"],
+  "Artist manager":["Менеджер артиста", "Manager de l’artiste", "Representante del artista"],
+  "Create artist profile":["Создать профиль артиста", "Créer un profil artiste", "Crear perfil de artista"],
+  "Artist photo":["Фотография артиста", "Photo de l’artiste", "Foto del artista"],
+  "Choose artist photo":["Выбрать фотографию", "Choisir une photo", "Elegir una foto"],
+  "Remove artist photo":["Убрать фотографию", "Retirer la photo", "Quitar foto"],
+  "Invalid artist photo.":["Выберите корректное фото JPEG, PNG или WebP до 12 МБ.", "Choisissez une photo valide JPEG, PNG ou WebP de 12 Mo maximum.", "Elige una foto válida JPEG, PNG o WebP de hasta 12 MB."],
+  "Release artist":["Артист релиза", "Artiste de la sortie", "Artista del lanzamiento"],
+  "Artist is fixed once the draft is saved.":["После сохранения черновика артист закреплён за релизом.", "L’artiste est associé définitivement à la sortie après l’enregistrement du brouillon.", "El artista queda vinculado al lanzamiento cuando se guarda el borrador."],
+
   "Release steps":["Этапы релиза", "Étapes de la sortie", "Etapas del lanzamiento"],
   "Release details":["Релиз", "Sortie", "Lanzamiento"],
   "Cover":["Обложка", "Pochette", "Portada"],

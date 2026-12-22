@@ -1,6 +1,6 @@
 (() => {
   window.mountIndieReleaseWizard = function ({
-    target, state, artist, genres, client, rpc, upload, audioDuration, node, label, field, button, icon,
+    target, state, artist, artists, selectArtist, genres, client, rpc, upload, audioDuration, node, label, field, button, icon,
     unwrap, preview, coverPreview, stopPreviews, submitted, saved, current
   }) {
     const steps = [['Release details','releases'],['Cover','catalog'],['Audio','activity'],['Review','verification']];
@@ -10,7 +10,9 @@
     const message = node('p',null,{role:'status',class:'release-wizard-message'});
     const controls = node('div',null,{class:'release-wizard-controls'});
     const header = node('header',null,{class:'release-wizard-heading'});
-    header.append(icon('upload'),node('h2','INDIE RELEASE WIZARD'),icon('wave'));
+    const identity=node('div');
+    identity.append(node('h2','INDIE RELEASE WIZARD'),node('p',artist.artist_name,{class:'release-wizard-artist'}));
+    header.append(icon('upload'),identity,icon('wave'));
     shell.append(header,navigation,card,message,controls);
     target.append(shell);
 
@@ -105,6 +107,12 @@
     }
     function release() {
       const row = draft();
+      const artistChoice = field(card,'Release artist','select',{});
+      for (const option of artists) artistChoice.append(wrap('option',option.artist_name,{value:option.id}));
+      artistChoice.value = artist.id;
+      artistChoice.disabled = !!row.id;
+      artistChoice.onchange = () => selectArtist(artistChoice.value);
+      if (row.id) card.append(wrap('small',label('Artist is fixed once the draft is saved.')));
       const title = field(card,'Release title','text',{maxlength:160,required:''},row.title);
       title.oninput = () => change('title',title.value);
       const types = wrap('div',null,{class:'release-types',role:'group','aria-label':label('Release type')});

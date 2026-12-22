@@ -331,3 +331,51 @@
   max-width: none;
   max-height: none;
 }
+
+.studio-artist-context {
+  display: grid;
+  margin-block-end: .65rem;
+  padding: .65rem .85rem;
+  border: 1px solid #fff;
+  border-radius: 14px;
+  background: #faf5ffcc;
+  box-shadow: 0 4px 13px #47247417;
+}
+.studio-artist-context label { max-width: 24rem; }
+.studio-artist-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  gap: .5rem;
+}
+.workspace-view .studio-artist-cards button {
+  display: grid;
+  justify-items: center;
+  gap: .3rem;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: #faf5ff;
+}
+.workspace-view .studio-artist-cards button[aria-pressed="true"] {
+  background: #f1e8ff;
+  border-color: #7c3aed;
+  color: #552392;
+}
+.studio-artist-cards :is(img,.dashboard-artist-initial),
+.studio-artist-photo :is(img,.dashboard-artist-initial) {
+  block-size: 3rem;
+  inline-size: 3rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.studio-artist-photo { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.studio-artist-create { margin-block-start: .7rem; }
+.studio-artist-create > summary { cursor: pointer; color: #552392; font-weight: 650; }
+.release-wizard .release-wizard-artist {
+  margin: .2rem 0 0;
+  color: #552392;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.release-wizard .release-wizard-heading > div { min-width: 0; }
+#workspaceView[data-dashboard="studio"] .workspace-banner p { overflow-wrap: anywhere; }
