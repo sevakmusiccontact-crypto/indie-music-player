@@ -82,7 +82,7 @@ const translations = new Map([
   ['Coming soon','Скоро','Bientôt','Próximamente'],
   ['YOUR PERSONAL MUSIC STREAM','ВАШ МУЗЫКАЛЬНЫЙ ПОТОК','VOTRE FLUX MUSICAL','TU FLUJO MUSICAL'],
   ['Let the music find you.','Пусть музыка найдёт вас.','Laissez la musique vous trouver.','Deja que la música te encuentre.'],
-  ['Listen to SEVAK in INDIE FLOW.','Слушайте SEVAK в INDIE FLOW.','Écoutez SEVAK dans INDIE FLOW.','Escucha a SEVAK en INDIE FLOW.'],
+  ['Listen to new releases in INDIE FLOW.','Слушайте новые релизы в INDIE FLOW.','Écoutez les nouveautés dans INDIE FLOW.','Escucha nuevos lanzamientos en INDIE FLOW.'],
   ['Start my Flow','Запустить Flow','Lancer Flow','Iniciar Flow'],
   ['Pause Flow','Приостановить Flow','Mettre Flow en pause','Pausar Flow'],
   ['Choose your starting vibe','Выберите настроение','Choisissez votre ambiance','Elige tu ambiente'],

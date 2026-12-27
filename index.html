@@ -180,7 +180,7 @@
 
   <div class="eyebrow">YOUR PERSONAL MUSIC STREAM</div>
   <h1>Let the music find you.</h1>
-  <p class="subhead flow-sub">Listen to SEVAK in INDIE FLOW.</p>
+  <p class="subhead flow-sub">Listen to new releases in INDIE FLOW.</p>
   <button class="primary" id="flowPlay" data-dynamic>▶ &nbsp; Start my Flow</button>
 </div><img src="assets/brand/logos/indie-flow.webp" width="960" height="640" alt="INDIE FLOW">
 </div>
@@ -198,7 +198,7 @@
   <div class="section-head"><h2>Playing in your Flow</h2><span>Available now</span></div>
   <div class="track-card">
     <img src="cover.jpg" alt="Айда cover">
-    <div class="track-meta"><b>Айда</b><small>SEVAK · First track in INDIE FLOW</small></div>
+    <div class="track-meta" data-dynamic><b>Айда</b><small>SEVAK</small></div>
     <button class="track-play" id="flowTrackPlay" aria-label="Play Айда" >▶</button>
   </div>
   <p class="flow-note" id="flowNote" data-dynamic>Personal recommendations are coming soon.</p>
@@ -239,14 +239,14 @@
 
 <!-- Load the Supabase v2 browser library before creating the client. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/brand/site.js?v=compact-catalog-1"></script>
+<script src="assets/brand/site.js?v=flow-queue-1"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
 <script src="assets/brand/workspaces-i18n.js?v=compact-catalog-1"></script>
 <script src="assets/brand/workspace-dashboard.js"></script>
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
 <script src="assets/brand/workspaces.js?v=compact-catalog-1"></script>
 <script src="assets/brand/music-catalog-i18n.js?v=credits-1"></script>
-<script src="assets/brand/music-catalog.js?v=play-sync-1"></script>
+<script src="assets/brand/music-catalog.js?v=flow-queue-1"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -265,7 +265,7 @@ function syncPlay(){
   hero.firstElementChild.textContent=featured?'❚❚':'▶';
   hero.lastElementChild.textContent=t(featured?'Pause':'Listen');
   hero.setAttribute('aria-label',t(featured?'Pause':'Listen'));
-  for(const id of ['flowTrackPlay','searchPlay','likedPlay']){
+  for(const id of ['searchPlay','likedPlay']){
     const control=document.getElementById(id);
     if(!control)continue;
     control.textContent=featured?'❚❚':'▶';
@@ -280,9 +280,18 @@ function toggleFeatured() {
 }
 document.getElementById('heroPlay').addEventListener('click',toggleFeatured);
 const flowPlay=document.getElementById('flowPlay');
-function syncFlowPlay(){const idle=audio.paused||musicCatalog?.isCatalogTrack();const label=t(idle?'Start my Flow':'Pause Flow');flowPlay.textContent=(idle?'▶  ':'❚❚  ')+label;flowPlay.setAttribute('aria-label',label);}
-flowPlay.addEventListener('click',()=>{if(audio.paused||musicCatalog?.isCatalogTrack()){toggleFeatured();notify('INDIE FLOW started · SEVAK — Айда')}else{audio.pause();notify('INDIE FLOW paused')}});
-document.getElementById('flowTrackPlay').addEventListener('click',toggleFeatured);
+function syncFlowPlay(){
+  const active=musicCatalog?.isFlowPlaying()??!audio.paused;
+  const label=t(active?'Pause Flow':'Start my Flow');
+  flowPlay.textContent=(active?'❚❚  ':'▶  ')+label;
+  flowPlay.setAttribute('aria-label',label);
+  const track=document.getElementById('flowTrackPlay');
+  track.textContent=active?'❚❚':'▶';
+  track.setAttribute('aria-label',t(active?'Pause':'Play')+' · '+track.closest('.track-card').querySelector('b').textContent);
+}
+document.addEventListener('indie-flow-state',syncFlowPlay);
+flowPlay.addEventListener('click',()=>musicCatalog.toggleFlow());
+document.getElementById('flowTrackPlay').addEventListener('click',()=>musicCatalog.toggleFlow());
 function syncMood(){const mood=document.querySelector('.mood.active');document.getElementById('flowNote').textContent=mood.dataset.mood==='For You'?t('Personal recommendations are coming soon.'):t('Starting vibe')+' · '+t(mood.dataset.mood)+'. '+t('Personal recommendations are coming soon.');}
 document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.mood').forEach(x=>x.classList.toggle('active',x===btn));syncMood();}));
 audio.addEventListener('play',()=>{syncPlay();syncFlowPlay()});
@@ -293,7 +302,7 @@ audio.addEventListener('timeupdate',()=>{current.textContent=fmt(audio.currentTi
 seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
 document.getElementById('volume').addEventListener('input',event=>{audio.volume=Number(event.target.value);});
 document.getElementById('prev').addEventListener('click',()=>{if(!musicCatalog?.moveTrack(-1))audio.currentTime=0;});
-document.getElementById('next').addEventListener('click',()=>{if(musicCatalog?.isCatalogTrack()){musicCatalog.moveTrack(1);return;}audio.currentTime=0;audio.play().catch(()=>{})});
+document.getElementById('next').addEventListener('click',()=>{if(musicCatalog?.isCatalogTrack()||musicCatalog?.isFlowActive()){musicCatalog.moveTrack(1);return;}audio.currentTime=0;audio.play().catch(()=>{})});
 document.getElementById('repeat').addEventListener('click',e=>{repeatOn=!repeatOn;audio.loop=repeatOn;e.currentTarget.setAttribute('aria-pressed',String(repeatOn));document.getElementById('profileRepeat').setAttribute('aria-pressed',String(repeatOn));notify(repeatOn?'Repeat is on':'Repeat is off')});
 document.getElementById('like').addEventListener('click',e=>{if(musicCatalog?.isEnabled()){void musicCatalog.toggleFavorite();return;}liked=!liked;e.currentTarget.setAttribute('aria-pressed',String(liked));renderLibrary();notify(liked?'Added to your library':'Removed from your library')});
 function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" >▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',toggleFeatured);localize(box);syncPlay()}
