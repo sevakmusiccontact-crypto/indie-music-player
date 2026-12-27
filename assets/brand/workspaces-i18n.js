@@ -1,4 +1,9 @@
 window.indieWorkspaceCopy = {
+  'Return to draft':['Вернуть в черновик','Revenir au brouillon','Volver a borrador'],
+  'Return this release to draft? Files and details will be kept.':['Вернуть релиз в черновик? Файлы и данные сохранятся.','Revenir au brouillon ? Les fichiers et les informations seront conservés.','¿Volver a borrador? Se conservarán los archivos y los datos.'],
+  'Release returned to draft':['Релиз возвращён в черновик','Sortie remise en brouillon','Lanzamiento devuelto a borrador'],
+  'Founder Publication requires release credits. This release is still pending.':['Для публикации основателем нужно указать авторов и участников релиза. Релиз остаётся на проверке.','La publication par le fondateur exige les crédits de la sortie. Elle reste en attente.','La publicación como fundador requiere los créditos del lanzamiento. Sigue pendiente.'],
+  'Founder Publication requires complete release details and media.':['Для публикации основателем заполните сведения о релизе и добавьте все файлы.','La publication par le fondateur exige les informations et les fichiers complets.','La publicación como fundador requiere todos los datos y archivos del lanzamiento.'],
   "My Artists":["Мои артисты", "Mes artistes", "Mis artistas"],
   "Active artist":["Активный артист", "Artiste actif", "Artista activo"],
   "Artist profile owner":["Владелец профиля", "Propriétaire du profil", "Titular del perfil"],

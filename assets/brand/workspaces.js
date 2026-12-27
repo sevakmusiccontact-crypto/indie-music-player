@@ -3,6 +3,7 @@
   const statusLabels = {draft:'Drafts', pending:'Pending', published:'Published', rejected:'Rejected',
     approved:'Verified', open:'Open', closed:'Closed', report:'Report', support:'Support'};
   const releaseTypes={single:'Single',ep:'EP',album:'Album'};
+  const founderFields='id,artist_id,title,release_type,status,credits,cover_path,tracks(id,title,track_number,audio_path,duration_seconds),release_genres(genre_id)';
   const localeIndex = {ru:0,fr:1,es:2};
   const label = key => window.indieWorkspaceCopy[key]?.[localeIndex[document.documentElement.lang]] || key;
   function node(tag, text, attributes = {}) {
@@ -194,7 +195,7 @@
       'owner.artist_enabled':'Artist profile access enabled','artist.verification_changed':'Artist verification updated',
       'verification.decided':'Verification decision recorded','release.approved':'Release approved',
       'release.rejected':'Release rejected','release.unpublished':'Release unpublished',
-      'release.founder_published':'Founder Publication','genre.saved':'Genre saved','case.closed':'Support case closed'
+      'release.founder_published':'Founder Publication','release.returned_to_draft':'Release returned to draft','genre.saved':'Genre saved','case.closed':'Support case closed'
     };
     const auditText=row=>label(auditLabels[row.action]||'Administrative action');
     const dateText=value=>value?new Date(value).toLocaleString(document.documentElement.lang):'';
@@ -262,6 +263,7 @@
         }
         item.append(box);
       }
+      return item;
     }
     function releaseCover(target,path) {
       if(!path)return;
@@ -361,6 +363,8 @@
       }
       const records=await rpc('indie_admin_records',{section:['releases','moderation'].includes(section)?'catalog':section,page_offset:page*25});
       const filtered=section==='moderation'?records.filter(row=>row.status==='pending'):records;
+      const pendingActions=section==='moderation'&&access.roles.includes('artist')&&filtered.length
+        ?await moderationPendingControls(filtered):()=>{};
       let artistById=new Map();
       if(filtered.length&&section==='verification') {
         const artists=unwrap(await client.from('artists').select('id,user_id,avatar_url').in('id',filtered.map(row=>row.artist_id)));
@@ -369,7 +373,7 @@
       for(const row of filtered) {
         if(section==='verification')verification(target,row,artistById.get(row.artist_id));
         else if(['catalog','releases','moderation'].includes(section)) {
-          catalog(target,row,access.admin_rank>=1&&row.conflicted===false);
+          pendingActions(catalog(target,row,access.admin_rank>=1&&row.conflicted===false),row);
         } else if(section==='users')adminUser(target,row);
         else if(section==='reports')supportCase(target,row,true);
         else if(section==='audit') {
@@ -457,6 +461,58 @@
         return new Set(items.filter(item=>item.signedUrl&&!item.error).map(item=>item.path));
       } catch { return new Set(); }
     }
+    async function moderationPendingControls(records) {
+      const artists=await rpc('indie_my_artists');
+      const owned=artists.filter(artist=>artist.access_level==='profile_owner').map(artist=>artist.id);
+      if(!owned.length)return ()=>{};
+      const pending=unwrap(await client.from('releases').select(founderFields)
+        .in('id',records.map(row=>row.id)).in('artist_id',owned).eq('status','pending'));
+      const founder=await founderControls(pending);
+      const ownedPending=new Set(pending.map(row=>row.id));
+      return (item,row)=>{
+        if(!ownedPending.has(row.id))return;
+        returnToDraft(item,row);
+        founder(item,row);
+      };
+    }
+
+    function returnToDraft(item,row) {
+      if(row.status!=='pending')return;
+      item.append(button('Return to draft',event=>{
+        if(!window.confirm(label('Return this release to draft? Files and details will be kept.')))return;
+        void action(()=>rpc('indie_return_pending_release_to_draft',{target_release:row.id}),true,'Release returned to draft')(event);
+      }));
+    }
+
+    async function founderControls(rows) {
+      if(!access.roles.includes('owner'))return ()=>{};
+      const owner=getUser()?.id;
+      const ownedPath=path=>typeof path==='string'&&path.startsWith(owner+'/');
+      const pending=new Map(rows.filter(row=>row.status==='pending').map(row=>[row.id,row]));
+      const candidates=[...pending.values()].filter(row=>row.title?.trim()&&row.credits?.trim()&&
+        releaseTypes[row.release_type]&&row.release_genres?.length&&ownedPath(row.cover_path)&&row.tracks?.length&&
+        row.tracks.every(track=>track.title?.trim()&&track.track_number>=1&&ownedPath(track.audio_path)));
+      const candidateIds=new Set(candidates.map(row=>row.id));
+      const factors=candidates.length&&access.aal2?await founderAvailability():[];
+      const [covers,audio]=factors.length?await Promise.all([
+        founderMedia('covers',candidates.map(row=>row.cover_path)),
+        founderMedia('audio',candidates.flatMap(row=>row.tracks.map(track=>track.audio_path)))
+      ]):[new Set(),new Set()];
+      return (item,record)=>{
+        const row=pending.get(record.id);
+        if(!row)return;
+        if(!row.credits?.trim()) {
+          item.append(node('p',label('Founder Publication requires release credits. This release is still pending.')));
+        } else if(!candidateIds.has(row.id)) {
+          item.append(node('p',label('Founder Publication requires complete release details and media.')));
+        } else if(!access.aal2) {
+          item.append(button('Confirm two-factor authentication',()=>void open('security'),true));
+        } else if(factors.length&&covers.has(row.cover_path)&&row.tracks.every(track=>audio.has(track.audio_path))) {
+          founderForm(item,row,factors);
+        }
+      };
+    }
+
     function founderForm(item,row,factors) {
       const userId=getUser()?.id, token=generation;
       const details=node('details',null,{class:'workspace-founder'});
@@ -663,8 +719,6 @@
         return;
       }
       const allGenres=section==='upload'?await genres():null;
-      const founderUser=access.roles.includes('owner')?getUser().id:null;
-      let founderCheck;
       const artist=selected;
       if(section==='upload') {
         if(!editingRelease||editingRelease.artist_id===artist.id)releaseWizard(target,artist,editingRelease,allGenres,owners);
@@ -706,18 +760,7 @@
       const releases=unwrap(await client.from('releases')
         .select('id,artist_id,title,release_type,release_date,status,credits,description,cover_path,tracks(id,title,track_number,audio_path,duration_seconds),release_genres(genre_id)')
         .eq('artist_id',artist.id).order('created_at',{ascending:false}).range(page*25,page*25+24));
-      const ownedPath=path=>typeof path==='string'&&path.startsWith(founderUser+'/');
-      const candidates=founderUser?releases.filter(row=>row.status==='pending'&&row.title?.trim()&&row.credits?.trim()&&
-        releaseTypes[row.release_type]&&row.release_genres?.length&&ownedPath(row.cover_path)&&row.tracks?.length&&
-        row.tracks.every(track=>track.title?.trim()&&track.track_number>=1&&ownedPath(track.audio_path))):[];
-      const factors=candidates.length&&access.aal2?await (founderCheck??=founderAvailability()):[];
-      const [covers,audio]=factors.length?await Promise.all([
-        founderMedia('covers',candidates.map(row=>row.cover_path)),
-        founderMedia('audio',candidates.flatMap(row=>row.tracks.map(track=>track.audio_path)))
-      ]):[new Set(),new Set()];
-      const eligible=new Set(candidates.filter(row=>covers.has(row.cover_path)&&
-        row.tracks.every(track=>audio.has(track.audio_path))).map(row=>row.id));
-      if(candidates.length&&!access.aal2)target.append(button('Confirm two-factor authentication',()=>void open('security'),true));
+      const founder=await founderControls(releases);
       target.append(button('New draft',()=>{
         const key='new:'+artist.id;
         const previous=drafts.get(key);
@@ -729,7 +772,8 @@
         const item=entry(target,row.title);
         item.append(pill(row.status));
         studioRelease(item,row,data.decisions);
-        if(eligible.has(row.id))founderForm(item,row,factors);
+        returnToDraft(item,row);
+        founder(item,row);
       }
       if(!releases.length)empty(target);
       pager(target,releases.length);
