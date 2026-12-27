@@ -199,7 +199,7 @@
   <div class="track-card">
     <img src="cover.jpg" alt="Айда cover">
     <div class="track-meta"><b>Айда</b><small>SEVAK · First track in INDIE FLOW</small></div>
-    <button class="track-play" id="flowTrackPlay" aria-label="Play Айда" data-label="Play Айда">▶</button>
+    <button class="track-play" id="flowTrackPlay" aria-label="Play Айда" >▶</button>
   </div>
   <p class="flow-note" id="flowNote" data-dynamic>Personal recommendations are coming soon.</p>
 </div>
@@ -246,7 +246,7 @@
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
 <script src="assets/brand/workspaces.js?v=compact-catalog-1"></script>
 <script src="assets/brand/music-catalog-i18n.js?v=credits-1"></script>
-<script src="assets/brand/music-catalog.js?v=credits-1"></script>
+<script src="assets/brand/music-catalog.js?v=play-sync-1"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -257,11 +257,25 @@ function notify(message){toast.textContent=t(message);toast.hidden=false;clearTi
 document.querySelectorAll('[data-coming-soon]').forEach(button=>{
   button.addEventListener('click',()=>notify('This section is coming soon.'));
 });
-function syncPlay(){play.classList.toggle('is-playing',!audio.paused);play.setAttribute('aria-label',t(audio.paused?'Play':'Pause'));}
+function syncPlay(){
+  play.classList.toggle('is-playing',!audio.paused);
+  play.setAttribute('aria-label',t(audio.paused?'Play':'Pause'));
+  const featured=!audio.paused&&!musicCatalog?.isCatalogTrack();
+  const hero=document.getElementById('heroPlay');
+  hero.firstElementChild.textContent=featured?'❚❚':'▶';
+  hero.lastElementChild.textContent=t(featured?'Pause':'Listen');
+  hero.setAttribute('aria-label',t(featured?'Pause':'Listen'));
+  for(const id of ['flowTrackPlay','searchPlay','likedPlay']){
+    const control=document.getElementById(id);
+    if(!control)continue;
+    control.textContent=featured?'❚❚':'▶';
+    control.setAttribute('aria-label',t(featured?'Pause':'Play')+' Айда');
+  }
+}
 function togglePlay(){if(audio.paused&&musicCatalog?.isCatalogTrack()){void musicCatalog.resume();return;}if(audio.paused)audio.play().catch(()=>notify('Audio could not start. Check that aida.mp3 is in this folder.'));else audio.pause()}
 play.addEventListener('click',togglePlay);
 function toggleFeatured() {
-  if(musicCatalog?.isCatalogTrack())musicCatalog.resetPlayback();
+  musicCatalog?.resetPlayback();
   togglePlay();
 }
 document.getElementById('heroPlay').addEventListener('click',toggleFeatured);
@@ -273,6 +287,7 @@ function syncMood(){const mood=document.querySelector('.mood.active');document.g
 document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.mood').forEach(x=>x.classList.toggle('active',x===btn));syncMood();}));
 audio.addEventListener('play',()=>{syncPlay();syncFlowPlay()});
 audio.addEventListener('pause',()=>{syncPlay();syncFlowPlay()});
+audio.addEventListener('emptied',()=>{syncPlay();syncFlowPlay()});
 audio.addEventListener('loadedmetadata',()=>duration.textContent=fmt(audio.duration));
 audio.addEventListener('timeupdate',()=>{current.textContent=fmt(audio.currentTime);if(audio.duration)seek.value=audio.currentTime/audio.duration*1000});
 seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
@@ -281,7 +296,7 @@ document.getElementById('prev').addEventListener('click',()=>{if(!musicCatalog?.
 document.getElementById('next').addEventListener('click',()=>{if(musicCatalog?.isCatalogTrack()){musicCatalog.moveTrack(1);return;}audio.currentTime=0;audio.play().catch(()=>{})});
 document.getElementById('repeat').addEventListener('click',e=>{repeatOn=!repeatOn;audio.loop=repeatOn;e.currentTarget.setAttribute('aria-pressed',String(repeatOn));document.getElementById('profileRepeat').setAttribute('aria-pressed',String(repeatOn));notify(repeatOn?'Repeat is on':'Repeat is off')});
 document.getElementById('like').addEventListener('click',e=>{if(musicCatalog?.isEnabled()){void musicCatalog.toggleFavorite();return;}liked=!liked;e.currentTarget.setAttribute('aria-pressed',String(liked));renderLibrary();notify(liked?'Added to your library':'Removed from your library')});
-function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" data-label="Play Айда">▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',toggleFeatured);localize(box)}
+function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" >▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',toggleFeatured);localize(box);syncPlay()}
 const views=[...document.querySelectorAll('.view')];
 const navButtons=[...document.querySelectorAll('[data-view]')];
 function showView(id, source, scroll){
@@ -357,8 +372,9 @@ function renderSearch(){
   if(!query){
     results.innerHTML='<div class="empty">Start typing in the search bar to find music.</div>';
   }else if(query.split(/\s+/).every(word=>'айда sevak single сингл sencillo'.includes(word))){
-    results.innerHTML='<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="searchPlay" data-label="Play Айда">▶</button></div>';
+    results.innerHTML='<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="searchPlay" >▶</button></div>';
     document.getElementById('searchPlay').addEventListener('click',toggleFeatured);
+    syncPlay();
   }else{
     results.innerHTML='<div class="empty">No matches yet. More music and artists will appear as the library grows.</div>';
   }

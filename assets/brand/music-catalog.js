@@ -79,13 +79,13 @@
     }
     function resetPlayback() {
       sourceVersion++;
-      if(playing) {
-        playing=null;audio.pause();audio.src='aida.mp3';
-        now.querySelector('b').textContent=original.title;
-        now.querySelector('small').textContent=original.subtitle;
-        now.querySelector('img').src=original.cover;
-      }
+      if(!playing)return;
+      playing=null;audio.pause();audio.src='aida.mp3';
+      now.querySelector('b').textContent=original.title;
+      now.querySelector('small').textContent=original.subtitle;
+      now.querySelector('img').src=original.cover;
       queue=[];
+      syncPlayControls();
       void updateLike();
     }
     async function media(trackId) {
@@ -94,6 +94,7 @@
     async function playTrack(track,row,tracks=row.tracks||[]) {
       if(!loggedIn()) { error('Sign in to play catalog tracks.');openAuth();return; }
       if(playing?.track.id===track.id) {
+        sourceVersion++;
         if(audio.paused)await resume();else audio.pause();
         return;
       }
@@ -111,6 +112,7 @@
         setCover(image,row,()=>attempt===sourceVersion);
         setLike(false);
         audio.src=new URL(source.url,apiUrl).href;
+        syncPlayControls();
         void updateLike();
         await audio.play().catch(()=>error('Playback could not start. Press Play to retry.'));
       } catch { if(attempt===sourceVersion)error('Track unavailable.'); }
@@ -179,7 +181,9 @@
       }
       const copy=elem('div',null,{class:'track-meta'});
       copy.append(elem('b',row.title),elem('small',row.artist_name+' · '+words(({single:'Single',album:'Album'})[row.release_type]||'EP')));
-      box.append(copy,button('Open release',()=>void openDetail({release:row.id})));
+      box.append(copy);
+      if(row.tracks.length)box.append(playControl(row,row.tracks[0],'release'));
+      box.append(button('Open release',()=>void openDetail({release:row.id})));
       return box;
     }
     function tile(row) {
@@ -195,12 +199,7 @@
       name.textContent=row.title;
       artist.textContent=row.artist_name;
       box.append(art,name,artist);
-      if(row.tracks.length) {
-        const play=button('▶',()=>void playTrack(row.tracks[0],row));
-        play.className='catalog-play';
-        play.setAttribute('aria-label',words('Play track')+' · '+row.title);
-        box.append(play);
-      }
+      if(row.tracks.length)box.append(playControl(row,row.tracks[0],'release'));
       return box;
     }
     function list(target,releases,emptyMessage) {
@@ -316,21 +315,58 @@
       svg.append(shape);
       return svg;
     }
-    function syncPlayControls() {
-      for(const control of body.querySelectorAll('[data-play-track]')) {
-        const paused=audio.paused||playing?.track.id!==control.dataset.playTrack;
-        const text=words(paused?'Play track':'Pause');
-        control.setAttribute('aria-label',text+' · '+control.dataset.title);
-        control.replaceChildren(glyph(paused?'M8 5 19 12 8 19Z':'M8 5V19M16 5V19'));
-        if(control.classList.contains('primary'))control.append(words(paused?'Listen':'Pause'));
-      }
+    function matchesPlayer(control) {
+      if(!playing)return false;
+      if(control.dataset.playArtist)return playing.row.artist_id===control.dataset.playArtist;
+      if(control.dataset.playRelease)return playing.row.id===control.dataset.playRelease;
+      return playing.track.id===control.dataset.playTrack;
     }
-    for(const event of ['playing','pause','ended','emptied'])audio.addEventListener(event,syncPlayControls);
-    function playControl(row,track,primary=false) {
-      const play=button('',()=>void playTrack(track,row));
-      play.className=primary?'primary catalog-main-play':'catalog-play';
+    function paintPlayControl(control) {
+      const paused=audio.paused||!matchesPlayer(control);
+      const text=words(paused?'Play track':'Pause');
+      control.setAttribute('aria-label',text+' · '+(matchesPlayer(control)?playing.track.title:control.dataset.title));
+      if(control.classList.contains('catalog-library-play')) {
+        control.textContent=text;
+        return;
+      }
+      const icon=glyph(paused?'M8 5 19 12 8 19Z':'M8 5V19M16 5V19');
+      icon.setAttribute('width','19');
+      icon.setAttribute('height','19');
+      icon.setAttribute('stroke','currentColor');
+      icon.setAttribute('stroke-width','2');
+      icon.setAttribute('fill','none');
+      control.replaceChildren(icon);
+      if(control.classList.contains('primary'))control.append(words(paused?'Listen':'Pause'));
+    }
+    function syncPlayControls() {
+      document.querySelectorAll('[data-play-track]').forEach(paintPlayControl);
+    }
+    for(const event of ['play','playing','pause','ended','emptied','error'])audio.addEventListener(event,syncPlayControls);
+    function playControl(row,track,scope='track') {
+      const play=button('',async()=>{
+        if(matchesPlayer(play)) {
+          await playTrack(playing.track,playing.row);
+          return;
+        }
+        if(row) {
+          await playTrack(track,row);
+          return;
+        }
+        const attempt=++sourceVersion;
+        try {
+          const [release]=await query({release:track.release_id});
+          if(attempt!==sourceVersion)return;
+          const selected=release?.tracks.find(item=>item.id===track.id);
+          if(selected)await playTrack(selected,release);
+          else error('Track unavailable.');
+        } catch {if(attempt===sourceVersion)error();}
+      });
+      play.className=!row?'catalog-library-play':scope.endsWith('-main')?'primary catalog-main-play':'catalog-play';
+      if(scope==='artist-main')play.dataset.playArtist=row.artist_id;
+      if(scope.startsWith('release'))play.dataset.playRelease=row.id;
       play.dataset.playTrack=track.id;
       play.dataset.title=track.title;
+      paintPlayControl(play);
       return play;
     }
     async function loadDurations(rows) {
@@ -401,7 +437,7 @@
       hero.append(image,info);
       body.append(hero,...row.tracks.map(track=>song(row,track,true)));
       const actions=elem('div',null,{class:'catalog-actions'});
-      if(row.tracks.length)actions.append(playControl(row,row.tracks[0],true));
+      if(row.tracks.length)actions.append(playControl(row,row.tracks[0],'release-main'));
       if(row.credits?.trim()) {
         const dialog=elem('dialog',null,{class:'catalog-credits-dialog','aria-label':words('Credits')});
         const close=button('Close',()=>dialog.close());
@@ -431,7 +467,7 @@
       const actions=elem('div',null,{class:'catalog-actions'});
       const playable=rows.find(row=>row.tracks.length);
       if(playable) {
-        actions.append(playControl(playable,playable.tracks[0],true));
+        actions.append(playControl(playable,playable.tracks[0],'artist-main'));
       }
       actions.append(button(following?'Unfollow':'Follow',event=>void changeFollow(filter.artist,following,event.currentTarget)));
       hero.append(photo,elem('h2',first.artist_name),actions);
@@ -596,13 +632,7 @@
           }
           row.append(elem('strong',track.title+' · '+track.artist_name));
           row.append(button('Open release',()=>void openDetail({release:track.release_id})));
-          row.append(button('Play track',async()=>{
-            try {
-              const [release]=await query({release:track.release_id});
-              if(release)await playTrack(track,release);
-              else error('Track unavailable.');
-            } catch {error();}
-          }));
+          row.append(playControl(null,track));
           if(mode==='favorites')row.append(button('Remove favorite',async()=>{
             try {
               unwrap(await client.from('favorites').delete().eq('user_id',owner).eq('track_id',track.id));
@@ -648,6 +678,7 @@
         if(url.href!==location.href)history.replaceState(null,'',url);
       }
       active=event.detail;
+      syncPlayControls();
       if(active==='home'||active==='artists')void refreshHome();
       if(active==='library')void renderLibrary();
     });
@@ -657,6 +688,7 @@
       searchTimer=setTimeout(()=>void refreshSearch(),250);
     });
     document.addEventListener('indie-language',()=>{
+      syncPlayControls();
       for(const genre of document.querySelectorAll('li.genre[data-genre]')) {
         const control=genre.querySelector('.catalog-genre-action');
         if(control)control.setAttribute('aria-label',genre.querySelector('.genre-name').textContent);
