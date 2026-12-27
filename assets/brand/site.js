@@ -1,6 +1,6 @@
 // English keys also serve as the fallback text.
 const translations = new Map([
-  ['Published releases','Опубликованные релизы','Sorties publiées','Lanzamientos publicados'],
+  ['New releases','Новые релизы','Nouveautés','Nuevos lanzamientos'],
   ['Home','Главная','Accueil','Inicio'],
   ['Search','Поиск','Rechercher','Buscar'],
   ['Library','Библиотека','Bibliothèque','Biblioteca'],

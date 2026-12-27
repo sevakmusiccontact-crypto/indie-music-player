@@ -1,4 +1,6 @@
 window.indieWorkspaceCopy = {
+  'Upload':['Загрузка','Import','Subir'],
+  'Statistics':['Статистика','Stats','Estadísticas'],
   'Return to draft':['Вернуть в черновик','Revenir au brouillon','Volver a borrador'],
   'Return this release to draft? Files and details will be kept.':['Вернуть релиз в черновик? Файлы и данные сохранятся.','Revenir au brouillon ? Les fichiers et les informations seront conservés.','¿Volver a borrador? Se conservarán los archivos y los datos.'],
   'Release returned to draft':['Релиз возвращён в черновик','Sortie remise en brouillon','Lanzamiento devuelto a borrador'],

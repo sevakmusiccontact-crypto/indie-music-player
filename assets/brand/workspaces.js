@@ -545,6 +545,7 @@
       item.append(details);
     }
     function studioRelease(item, row, decisions) {
+      item.classList.add('studio-release-card');
       releaseCover(item,row.cover_path);
       if(row.status==='rejected') {
         if(decisions[row.id])item.append(node('p',decisions[row.id]));
@@ -553,6 +554,7 @@
       if(row.status==='draft')item.append(button('Edit draft',()=>go('upload',row),true));
       else for(const track of row.tracks||[]) {
         const trackEntry=entry(item,track.track_number+' · '+track.title);
+        trackEntry.classList.add('studio-release-track');
         if(track.audio_path)addPreview(trackEntry,track.audio_path);
       }
     }
@@ -872,8 +874,8 @@
       const staging=document.createDocumentFragment();
       const choices=current==='admin'&&access?.admin_rank?adminTabs():
         current==='studio'&&access?[['overview','Overview'],['releases','Releases'],
-          ...(access.roles.includes('artist')?[['upload','Upload music']]:[]),
-          ['analytics','Listening statistics'],['artist','My Artists']]:[];
+          ...(access.roles.includes('artist')?[['upload','Upload']]:[]),
+          ['analytics','Statistics'],['artist','My Artists']]:[];
       const tabButtons=choices.map(([id,text])=>{
         const tab=button(text,()=>go(id));
         tab.prepend(icon(id));

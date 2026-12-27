@@ -1,4 +1,8 @@
 Object.assign(window.indieWorkspaceCopy,{
+ 'Songs':['Песни','Titres','Canciones'],
+ 'Listen':['Слушать','Écouter','Escuchar'],
+ 'Follow':['Подписаться','Suivre','Seguir'],
+ 'Unfollow':['Отписаться','Ne plus suivre','Dejar de seguir'],
  'Published releases':['Опубликованные релизы','Sorties publiées','Lanzamientos publicados'],
  'Open release':['Открыть релиз','Ouvrir la sortie','Abrir lanzamiento'],
  'No published releases.':['Опубликованных релизов пока нет.','Aucune sortie publiée.','No hay lanzamientos publicados.'],

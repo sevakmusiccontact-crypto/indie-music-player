@@ -182,8 +182,29 @@
       box.append(copy,button('Open release',()=>void openDetail({release:row.id})));
       return box;
     }
+    function tile(row) {
+      const box=elem('article',null,{class:'catalog-tile'});
+      const art=button(row.title,()=>void openDetail({release:row.id}));
+      art.className='catalog-art';
+      const image=elem('img',null,{alt:'',loading:'lazy'});
+      setCover(image,row);
+      art.replaceChildren(image);
+      art.setAttribute('aria-label',row.title);
+      const name=button(row.title,()=>void openDetail({release:row.id}));
+      const artist=button(row.artist_name,()=>void openDetail({artist:row.artist_id}));
+      name.textContent=row.title;
+      artist.textContent=row.artist_name;
+      box.append(art,name,artist);
+      if(row.tracks.length) {
+        const play=button('▶',()=>void playTrack(row.tracks[0],row));
+        play.className='catalog-play';
+        play.setAttribute('aria-label',words('Play track')+' · '+row.title);
+        box.append(play);
+      }
+      return box;
+    }
     function list(target,releases,emptyMessage) {
-      target.replaceChildren(...releases.map(card));
+      target.replaceChildren(...releases.map(tile));
       if(!releases.length&&emptyMessage)target.append(elem('p',words(emptyMessage)));
     }
     function appendPage(target,rows,filter,offset,isCurrent) {
@@ -264,6 +285,130 @@
       } catch {error();}
       finally {target.disabled=false;}
     }
+    async function portrait(artist,holder) {
+      const show=url=>{
+        const image=elem('img',null,{src:url,alt:''});
+        image.onload=()=>holder.replaceChildren(image);
+      };
+      try {
+        const data=unwrap(await client.from('artists').select('avatar_url').eq('id',artist).maybeSingle());
+        if(data?.avatar_url) {
+          const url=new URL(data.avatar_url);
+          if(url.origin===new URL(apiUrl).origin&&url.pathname.startsWith('/storage/v1/object/public/')) {
+            show(url.href);
+            return;
+          }
+        }
+        if(!loggedIn())return;
+        const own=(await rpc('indie_my_artists')).find(item=>item.id===artist);
+        if(own?.portrait_path) {
+          const signed=unwrap(await client.storage.from('artist-portraits').createSignedUrl(own.portrait_path,90));
+          if(signed?.signedUrl)show(signed.signedUrl);
+        }
+      } catch { /* The artist initial remains visible when no readable portrait exists. */ }
+    }
+    function song(row,track,releasePage) {
+      const line=elem('article',null,{class:'catalog-song'});
+      const play=button('▶',()=>void playTrack(track,row));
+      play.className='catalog-play';
+      play.setAttribute('aria-label',words('Play track')+' · '+track.title);
+      line.append(play,elem('strong',track.title));
+      if(releasePage) {
+        const favorite=button('♡',async()=>{
+          const owner=getUser()?.id;
+          if(!owner){openAuth();return;}
+          favorite.disabled=true;
+          try {
+            const table=client.from('favorites');
+            const exists=!!unwrap(await table.select('track_id').eq('user_id',owner).eq('track_id',track.id).maybeSingle());
+            if(owner!==getUser()?.id)return;
+            if(exists)unwrap(await client.from('favorites').delete().eq('user_id',owner).eq('track_id',track.id));
+            else unwrap(await client.from('favorites').insert({user_id:owner,track_id:track.id}));
+            if(owner===getUser()?.id){
+              paintFavorite(!exists);
+              if(playing?.track.id===track.id)setLike(!exists);
+            }
+          } catch {error();}
+          finally {favorite.disabled=false;}
+        });
+        const paintFavorite=value=>{
+          favorite.textContent=value?'♥':'♡';
+          favorite.setAttribute('aria-pressed',String(value));
+          favorite.setAttribute('aria-label',words(value?'Remove favorite':'Favorites'));
+        };
+        paintFavorite(false);
+        const owner=getUser()?.id;
+        if(owner)void client.from('favorites').select('track_id').eq('user_id',owner).eq('track_id',track.id).maybeSingle()
+          .then(({data})=>{if(owner===getUser()?.id&&!favorite.disabled)paintFavorite(!!data);}).catch(()=>{});
+        const add=button('+',()=>loggedIn()?void choosePlaylist(line,track):openAuth());
+        add.setAttribute('aria-label',words('Add to playlist'));
+        line.append(favorite,add);
+      }
+      return line;
+    }
+    function releaseDetail(row) {
+      const hero=elem('div',null,{class:'catalog-hero'});
+      const image=elem('img',null,{alt:'',class:'catalog-cover'});
+      setCover(image,row);
+      const info=elem('div');
+      const name=button(row.artist_name,()=>void openDetail({artist:row.artist_id}));
+      name.textContent=row.artist_name;
+      name.className='catalog-artist-link';
+      const date=row.published_at?new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium'}).format(new Date(row.published_at)):'';
+      info.append(elem('h2',row.title),name,elem('p',[words(({single:'Single',album:'Album'})[row.release_type]||'EP'),
+        date,...row.genres.map(genre=>genre.name)].filter(Boolean).join(' · ')));
+      hero.append(image,info);
+      body.append(hero,...row.tracks.map(track=>song(row,track,true)));
+      for(const [heading,text] of [['Credits',row.credits],['Description',row.description]]) {
+        if(!text)continue;
+        const block=elem('details',null,{class:'catalog-credits'});
+        block.append(elem('summary',words(heading)),elem('p',text));
+        body.append(block);
+      }
+    }
+    async function artistDetail(rows,filter,revision) {
+      const first=rows[0], user=getUser();
+      const following=user?!!unwrap(await client.from('artist_follows').select('artist_id')
+        .eq('user_id',user.id).eq('artist_id',filter.artist).maybeSingle()):false;
+      if(revision!==detailVersion)return;
+      const hero=elem('div',null,{class:'catalog-person'});
+      const photo=elem('div',Array.from(first.artist_name)[0]?.toLocaleUpperCase(),{class:'catalog-portrait'});
+      void portrait(filter.artist,photo);
+      const actions=elem('div',null,{class:'catalog-actions'});
+      const playable=rows.find(row=>row.tracks.length);
+      if(playable) {
+        const listen=button('Listen',()=>void playTrack(playable.tracks[0],playable));
+        listen.className='primary';
+        actions.append(listen);
+      }
+      actions.append(button(following?'Unfollow':'Follow',event=>void changeFollow(filter.artist,following,event.currentTarget)));
+      hero.append(photo,elem('h2',first.artist_name),actions);
+      const songs=elem('div',null,{class:'catalog-songs'});
+      const grid=elem('div',null,{class:'catalog-tiles'});
+      body.append(hero,elem('h3',words('Songs')),songs,elem('h3',words('Releases')),grid);
+      function append(items) {
+        for(const row of items) {
+          songs.append(...row.tracks.map(track=>song(row,track,false)));
+          grid.append(tile(row));
+        }
+      }
+      append(rows);
+      let offset=rows.length;
+      if(offset===24) {
+        const more=button('Load more',async()=>{
+          more.disabled=true;
+          try {
+            const items=await query({...filter,page_offset:offset});
+            if(revision!==detailVersion)return;
+            append(items);
+            offset+=items.length;
+            if(items.length<24||offset>=10000)more.remove();
+          } catch {error();}
+          finally {more.disabled=false;}
+        });
+        body.append(more);
+      }
+    }
     async function renderDetail() {
       const params=currentDetail;
       const revision=++detailVersion;
@@ -277,34 +422,10 @@
           filter.release?first?.title||words('Published releases'):caption||words('Published releases');
         body.replaceChildren();
         if(!first) {body.append(elem('p',words('No published releases.')));return;}
-        if(filter.artist) {
-          if(first.bio)body.append(elem('p',first.bio));
-          const user=getUser();
-          const following=user?!!unwrap(await client.from('artist_follows').select('artist_id')
-            .eq('user_id',user.id).eq('artist_id',filter.artist).maybeSingle()):false;
-          if(revision!==detailVersion)return;
-          body.append(button(following?'Unfollow artist':'Follow artist',event=>void changeFollow(filter.artist,following,event.currentTarget)));
-        }
-        if(filter.release) {
-          if(first.cover_path) {
-            const image=elem('img',null,{alt:'',class:'catalog-cover'});
-            setCover(image,first);
-            body.append(image);
-          }
-          body.append(button('Open artist',()=>void openDetail({artist:first.artist_id})));
-          body.append(elem('p',[words(({single:'Single',album:'Album'})[first.release_type]||'EP'),
-            ...first.genres.map(genre=>genre.name)].join(' · ')));
-          if(first.credits)body.append(elem('p',first.credits));
-          if(first.description)body.append(elem('p',first.description));
-          for(const track of first.tracks) {
-            const row=elem('article',null,{class:'workspace-entry'});
-            row.append(elem('strong',track.number+' · '+track.title),button('Play track',()=>void playTrack(track,first)));
-            if(loggedIn())row.append(button('Add to playlist',()=>void choosePlaylist(row,track)));
-            body.append(row);
-          }
-        } else {
-          appendPage(body,rows,filter,0,()=>revision===detailVersion);
-        }
+        detail.classList.toggle('catalog-detail',!!(filter.artist||filter.release));
+        if(filter.artist)await artistDetail(rows,filter,revision);
+        else if(filter.release)releaseDetail(first);
+        else appendPage(body,rows,filter,0,()=>revision===detailVersion);
       } catch {if(revision===detailVersion)error();}
     }
     function readRoute() {
@@ -323,6 +444,7 @@
         if(url.href!==location.href)history.pushState(null,'',url);
       }
       currentDetail=params;
+      detail.classList.remove('catalog-detail');
       title.textContent=words('Published releases');
       body.replaceChildren();
       showView('catalogView',null,true);
