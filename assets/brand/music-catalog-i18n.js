@@ -1,4 +1,7 @@
 Object.assign(window.indieWorkspaceCopy,{
+ 'Close':['Закрыть','Fermer','Cerrar'],
+ 'Favorites':['В избранное','Ajouter aux favoris','Añadir a favoritos'],
+ 'Pause':['Пауза','Pause','Pausa'],
  'Songs':['Песни','Titres','Canciones'],
  'Listen':['Слушать','Écouter','Escuchar'],
  'Follow':['Подписаться','Suivre','Seguir'],

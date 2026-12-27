@@ -307,13 +307,54 @@
         }
       } catch { /* The artist initial remains visible when no readable portrait exists. */ }
     }
+    function glyph(path) {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('aria-hidden','true');
+      const shape=document.createElementNS(svg.namespaceURI,'path');
+      shape.setAttribute('d',path);
+      svg.append(shape);
+      return svg;
+    }
+    function syncPlayControls() {
+      for(const control of body.querySelectorAll('[data-play-track]')) {
+        const paused=audio.paused||playing?.track.id!==control.dataset.playTrack;
+        const text=words(paused?'Play track':'Pause');
+        control.setAttribute('aria-label',text+' · '+control.dataset.title);
+        control.replaceChildren(glyph(paused?'M8 5 19 12 8 19Z':'M8 5V19M16 5V19'));
+        if(control.classList.contains('primary'))control.append(words(paused?'Listen':'Pause'));
+      }
+    }
+    for(const event of ['playing','pause','ended','emptied'])audio.addEventListener(event,syncPlayControls);
+    function playControl(row,track,primary=false) {
+      const play=button('',()=>void playTrack(track,row));
+      play.className=primary?'primary catalog-main-play':'catalog-play';
+      play.dataset.playTrack=track.id;
+      play.dataset.title=track.title;
+      return play;
+    }
+    async function loadDurations(rows) {
+      const ids=rows.flatMap(row=>row.tracks.map(track=>track.id));
+      if(!ids.length)return;
+      const version=detailVersion;
+      try {
+        const values=unwrap(await client.from('tracks').select('id,duration_seconds').in('id',ids));
+        if(version!==detailVersion)return;
+        const durations=new Map(values.map(track=>[track.id,track.duration_seconds]));
+        for(const span of body.querySelectorAll('[data-duration]')) {
+          const seconds=durations.get(span.dataset.duration);
+          if(Number.isFinite(seconds)&&seconds>0)span.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+        }
+      } catch { /* Keep the unavailable duration marker when no readable value exists. */ }
+    }
     function song(row,track,releasePage) {
       const line=elem('article',null,{class:'catalog-song'});
-      const play=button('▶',()=>void playTrack(track,row));
-      play.className='catalog-play';
-      play.setAttribute('aria-label',words('Play track')+' · '+track.title);
-      line.append(play,elem('strong',track.title));
-      if(releasePage) {
+      if(!releasePage&&row.cover_path) {
+        const thumb=elem('img',null,{alt:'',class:'catalog-thumb',loading:'lazy'});
+        setCover(thumb,row);
+        line.append(thumb);
+      }
+      line.append(elem('strong',track.title),elem('span','—',{'data-duration':track.id}),playControl(row,track));
         const favorite=button('♡',async()=>{
           const owner=getUser()?.id;
           if(!owner){openAuth();return;}
@@ -332,7 +373,7 @@
           finally {favorite.disabled=false;}
         });
         const paintFavorite=value=>{
-          favorite.textContent=value?'♥':'♡';
+          favorite.replaceChildren(like.querySelector('svg').cloneNode(true));
           favorite.setAttribute('aria-pressed',String(value));
           favorite.setAttribute('aria-label',words(value?'Remove favorite':'Favorites'));
         };
@@ -341,9 +382,9 @@
         if(owner)void client.from('favorites').select('track_id').eq('user_id',owner).eq('track_id',track.id).maybeSingle()
           .then(({data})=>{if(owner===getUser()?.id&&!favorite.disabled)paintFavorite(!!data);}).catch(()=>{});
         const add=button('+',()=>loggedIn()?void choosePlaylist(line,track):openAuth());
+        add.replaceChildren(glyph('M3 6H15M3 11H12M3 16H10M18 11V21M13 16H23'));
         add.setAttribute('aria-label',words('Add to playlist'));
         line.append(favorite,add);
-      }
       return line;
     }
     function releaseDetail(row) {
@@ -359,12 +400,25 @@
         date,...row.genres.map(genre=>genre.name)].filter(Boolean).join(' · ')));
       hero.append(image,info);
       body.append(hero,...row.tracks.map(track=>song(row,track,true)));
-      for(const [heading,text] of [['Credits',row.credits],['Description',row.description]]) {
-        if(!text)continue;
+      const actions=elem('div',null,{class:'catalog-actions'});
+      if(row.tracks.length)actions.append(playControl(row,row.tracks[0],true));
+      if(row.credits?.trim()) {
+        const dialog=elem('dialog',null,{class:'catalog-credits-dialog','aria-label':words('Credits')});
+        const close=button('Close',()=>dialog.close());
+        dialog.append(elem('h3',words('Credits')),elem('p',row.credits),close);
+        const credits=button('Credits',()=>dialog.showModal());
+        credits.textContent='Credits';
+        credits.setAttribute('aria-haspopup','dialog');
+        actions.append(credits,dialog);
+      }
+      info.append(actions);
+      if(row.description) {
         const block=elem('details',null,{class:'catalog-credits'});
-        block.append(elem('summary',words(heading)),elem('p',text));
+        block.append(elem('summary',words('Description')),elem('p',row.description));
         body.append(block);
       }
+      syncPlayControls();
+      void loadDurations([row]);
     }
     async function artistDetail(rows,filter,revision) {
       const first=rows[0], user=getUser();
@@ -377,9 +431,7 @@
       const actions=elem('div',null,{class:'catalog-actions'});
       const playable=rows.find(row=>row.tracks.length);
       if(playable) {
-        const listen=button('Listen',()=>void playTrack(playable.tracks[0],playable));
-        listen.className='primary';
-        actions.append(listen);
+        actions.append(playControl(playable,playable.tracks[0],true));
       }
       actions.append(button(following?'Unfollow':'Follow',event=>void changeFollow(filter.artist,following,event.currentTarget)));
       hero.append(photo,elem('h2',first.artist_name),actions);
@@ -391,6 +443,8 @@
           songs.append(...row.tracks.map(track=>song(row,track,false)));
           grid.append(tile(row));
         }
+        syncPlayControls();
+        void loadDurations(items);
       }
       append(rows);
       let offset=rows.length;
@@ -412,7 +466,7 @@
     async function renderDetail() {
       const params=currentDetail;
       const revision=++detailVersion;
-      if(!params)return;
+      if(!params||body.querySelector('dialog[open]'))return;
       try {
         const {caption,...filter}=params;
         const rows=await query(filter);
@@ -443,6 +497,7 @@
         }
         if(url.href!==location.href)history.pushState(null,'',url);
       }
+      body.querySelector('dialog[open]')?.close();
       currentDetail=params;
       detail.classList.remove('catalog-detail');
       title.textContent=words('Published releases');
