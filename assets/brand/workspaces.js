@@ -60,6 +60,7 @@
     const paintMembership=()=>{membership.textContent=label(access?.roles.includes('owner')?'INDIE MUSIC OWNER':'INDIE MUSIC MEMBER');};
     const announce = key => { status.textContent=label(key); };
     const errorMessage = error => error?.message==='Invalid artist photo.'?'Invalid artist photo.':({
+      '54000':'Too many feedback requests. Try again later.',
       '42501':error?.message==='Fresh TOTP verification required'?'Enter a fresh authenticator code and try again.':'Access denied.',
       founder_totp:'Authenticator verification failed. Try a current code.',
       founder_input:'Complete the rights declaration and enter a six-digit code.'
@@ -860,10 +861,12 @@
       target.prepend(setup,cancel,key);
     }
     async function support(target) {
+      target.append(node('h2',label('Beta feedback')),node('p',label('Describe what happened. Do not include passwords, codes or personal details.')));
       const editor=form(target,'Send',()=>rpc('indie_open_case',{case_kind:kind.value,body:message.value}));
       const kind=field(editor.container,'Reports and support','select');
       options(kind,[['support',label('Support')],['report',label('Report')]]);
-      const message=field(editor.container,'Message','textarea',{required:'',maxlength:2000});
+      const message=field(editor.container,'Message','textarea',{required:'',maxlength:2000,autocomplete:'off'});
+      message.oninput=()=>message.setCustomValidity(message.value.trim()?'':label('Enter a message.'));
       editor.finish();
       for(const row of await rpc('indie_my_cases'))supportCase(target,row,false);
     }

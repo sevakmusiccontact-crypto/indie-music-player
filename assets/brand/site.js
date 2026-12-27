@@ -30,6 +30,7 @@ const translations = new Map([
   ['Listening history','История прослушивания','Historique d’écoute','Historial de escucha'],
   ['My following','Мои подписки','Mes abonnements','Mis seguidos'],
   ['Account security','Безопасность аккаунта','Sécurité du compte','Seguridad de la cuenta'],
+  ['Beta feedback','Отзыв о бета-версии','Avis sur la bêta','Comentarios sobre la beta'],
   ['Reports and support','Жалобы и обращения','Signalements et assistance','Denuncias y soporte'],
   ['Account settings','Настройки аккаунта','Paramètres du compte','Ajustes de cuenta'],
   ['Personal details','Личные данные','Données personnelles','Datos personales'],

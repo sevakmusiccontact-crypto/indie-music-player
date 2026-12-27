@@ -60,7 +60,7 @@
       const version=++flowRevision;
       const releases=rows.slice();
       try {
-        for(let offset=rows.length;offset>0&&offset%24===0&&offset<=10000;offset+=24) {
+        for(let offset=rows.length;(active==='flow'||flowActive)&&offset>0&&offset%24===0&&offset<=10000;offset+=24) {
           const page=await query({page_offset:offset});
           releases.push(...page);
           if(page.length<24)break;
@@ -96,7 +96,7 @@
     }
     const rpc=async(name,args)=>unwrap(await client.rpc(name,args));
     const loggedIn=()=>!!getUser();
-    const error=(message='The operation could not be completed.')=>notify(words(message));
+    const error=(message='The operation could not be completed.')=>notify(words(navigator.onLine===false?'Connection unavailable. Check your internet connection.':message));
     const query=(params={})=>rpc('indie_catalog',params);
     function setCover(image,row,isCurrent=()=>true) {
       if(!row.cover_path)return;
@@ -231,7 +231,10 @@
     }
     audio.addEventListener('seeking',()=>{lastPosition=null;});
     audio.addEventListener('error',()=>{
-      if(playing&&Date.now()>=playing.expires&&!audio.paused)void renew();
+      if(!playing)return;
+      if(navigator.onLine===false)error('Connection unavailable. Check your internet connection.');
+      else if(Date.now()>=playing.expires&&!audio.paused)void renew();
+      else error('Playback could not start. Press Play to retry.');
     });
     audio.addEventListener('ended',()=>{if(!audio.loop)moveTrack(1);});
     audio.addEventListener('timeupdate',()=>{
@@ -791,6 +794,7 @@
       showView('library',mode==='favorites'?document.querySelector('.nav [data-favorites]'):null,true);
     }
     return {identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,openLibrary,toggleFlow,
+      mediaInfo:()=>playing?{title:playing.track.title,artist:playing.row.artist_name,album:playing.row.title}:null,
       isFlowActive:()=>flowActive, isFlowPlaying:()=>!audio.paused&&flowItem().track.id===(playing?.track.id??null),
       isEnabled:()=>enabled, isCatalogTrack:()=>!!playing};
   };

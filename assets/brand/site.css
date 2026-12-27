@@ -259,3 +259,26 @@ body{
 @media(min-width:761px){
   #home{max-width:820px;margin-inline:auto}
 }
+
+.beta-launch { display:none; }
+@media (display-mode:standalone) {
+  .beta-launch {
+    display:grid;
+    position:fixed;
+    inset:0;
+    z-index:20;
+    place-items:center;
+    padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    background:#f8f7fa;
+    pointer-events:none;
+    animation:beta-launch .48s ease-out forwards;
+  }
+  .beta-launch img { width:min(52vw,240px); height:auto; }
+}
+@keyframes beta-launch {
+  0%,45% { opacity:1; }
+  100% { opacity:0; visibility:hidden; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .beta-launch { display:none; }
+}

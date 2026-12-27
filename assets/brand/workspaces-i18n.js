@@ -1,4 +1,8 @@
 window.indieWorkspaceCopy = {
+  'Too many feedback requests. Try again later.':['Слишком много обращений. Повторите попытку позже.','Trop de demandes. Réessayez plus tard.','Demasiadas solicitudes. Inténtalo más tarde.'],
+  'Beta feedback':['Отзыв о бета-версии','Avis sur la bêta','Comentarios sobre la beta'],
+  'Describe what happened. Do not include passwords, codes or personal details.':['Опишите, что произошло. Не указывайте пароли, коды и личные данные.','Décrivez le problème sans indiquer de mots de passe, de codes ou de données personnelles.','Describe lo ocurrido sin incluir contraseñas, códigos ni datos personales.'],
+  'Enter a message.':['Введите сообщение.','Saisissez un message.','Escribe un mensaje.'],
   'Upload':['Загрузка','Import','Subir'],
   'Statistics':['Статистика','Stats','Estadísticas'],
   'Return to draft':['Вернуть в черновик','Revenir au brouillon','Volver a borrador'],
