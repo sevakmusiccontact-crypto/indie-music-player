@@ -103,8 +103,9 @@ const translations = new Map([
   ['Pause','Пауза','Pause','Pausa'],
   ['Add to liked tracks','В избранное','Ajouter aux favoris','Añadir a favoritos'],
   ['Like','В избранное','Ajouter aux favoris','Añadir a favoritos'],
-  ['Restart track','С начала трека','Reprendre le titre au début','Reiniciar canción'],
-  ['Play track again','Воспроизвести снова','Rejouer le titre','Volver a reproducir'],
+  ['Previous track','Предыдущий трек','Titre précédent','Pista anterior'],
+  ['Close player','Закрыть плеер','Fermer le lecteur','Cerrar reproductor'],
+  ['Next track','Следующий трек','Titre suivant','Pista siguiente'],
   ['Repeat','Повтор','Répéter','Repetir'],
   ['Track progress','Позиция в треке','Progression du titre','Progreso de reproducción'],
   ['Volume','Громкость','Volume','Volumen'],
@@ -230,7 +231,9 @@ if (window.Telegram?.WebApp) {
 const dock = document.querySelector('.bottom-player');
 const dockNavigation = document.querySelector('.sidebar');
 function updateDockClearance() {
-  const height = Math.ceil(window.innerHeight - dock.getBoundingClientRect().top);
+  const mobile=window.matchMedia('(max-width:760px)').matches;
+  const height=dock.hidden?(mobile?dockNavigation.getBoundingClientRect().height:0):
+    Math.ceil(window.innerHeight - dock.getBoundingClientRect().top);
   document.documentElement.style.setProperty('--dock-clearance', Math.max(0, height) + 'px');
 }
 const dockObserver = new ResizeObserver(updateDockClearance);

@@ -24,7 +24,7 @@
     const body=detail.querySelector('.catalog-layout');
     const now=document.querySelector('.bottom-player .now');
     const like=document.getElementById('like');
-    const original={title:now.querySelector('b').textContent,subtitle:now.querySelector('small').textContent,cover:now.querySelector('img').getAttribute('src')};
+    const dock=now.closest('.bottom-player');
     let enabled=false, active=null, actorVersion=0, sourceVersion=0, currentDetail=null, detailVersion=0, searchVersion=0;
     let searchTimer, stallTimer, playing=null, saved=false, playlistId=null, libraryMode='favorites', libraryVersion=0;
     let elapsed=0,lastPosition=null,lastAttempt=0,processing=false,queue=[],pending=null,collection=null;
@@ -38,7 +38,7 @@
     const featured={track:{id:null,title:flowTitle.textContent},row:{artist_name:'SEVAK'}};
     let shownFlowTrack;
     function flowItem() {
-      if(flowActive&&!playing)return featured;
+      if(!playing&&audio.hasAttribute('src'))return featured;
       return flowTracks.find(item=>item.track.id===playing?.track.id)||flowTracks[0]||featured;
     }
     function paintFlow() {
@@ -48,7 +48,7 @@
         flowTitle.textContent=item.track.title;
         flowArtist.textContent=item.row.artist_name;
         flowImage.alt='';
-        if(item===featured)flowImage.src=original.cover;
+        if(item===featured)flowImage.src='cover.jpg';
         else {
           flowImage.removeAttribute('src');
           setCover(flowImage,item.row,()=>shownFlowTrack===item.track.id);
@@ -71,39 +71,71 @@
           if(track.id&&!unique.has(track.id))unique.set(track.id,{track,row});
         }
         flowTracks=[...unique.values()];
+        if(flowActive)syncQueue();
         paintFlow();
       } catch { /* Preserve the previous queue when a refresh fails. */ }
     }
-    function playFlowItem(item) {
-      if(item===featured) {
-        resetPlayback();
-        flowActive=true;
-        paintFlow();
+    function flowSequence(){
+      const items=[...flowTracks,featured];
+      if(playing&&!items.some(item=>item.track.id===playing.track.id))return queue;
+      return items;
+    }
+    function playFeatured(sequence=[featured],fromFlow=false) {
+      if(!playing&&audio.hasAttribute('src')&&!pending) {
         if(audio.paused)void audio.play().catch(()=>error('Track unavailable.'));
+        else audio.pause();
         return;
       }
-      void start(item,[...flowTracks,featured],true);
+      resetPlayback();
+      queue=sequence;
+      flowActive=fromFlow;
+      now.querySelector('b').textContent=featured.track.title;
+      now.querySelector('small').textContent='SEVAK · Single';
+      now.querySelector('img').src='cover.jpg';
+      audio.src='aida.mp3';
+      dock.hidden=false;
+      syncQueue();
+      paintFlow();
+      void audio.play().catch(()=>error('Track unavailable.'));
     }
     function toggleFlow() {
       if(cancelPending())return;
       const item=flowItem();
-      if(item.track.id=== (playing?.track.id??null)) {
-        flowActive=true;
-        paintFlow();
-        if(!audio.paused)audio.pause();
-        else if(playing)void resume();
-        else void audio.play().catch(()=>error('Track unavailable.'));
-      } else playFlowItem(item);
+      const sequence=flowSequence();
+      if(item===featured)playFeatured(sequence,true);
+      else if(playing?.track.id===item.track.id)playTrack(item.track,item.row);
+      else void start(item,sequence,true);
     }
     const rpc=async(name,args)=>unwrap(await client.rpc(name,args));
     const loggedIn=()=>!!getUser();
     const error=(message='The operation could not be completed.')=>notify(words(navigator.onLine===false?'Connection unavailable. Check your internet connection.':message));
     const query=(params={})=>rpc('indie_catalog',params);
+    const coverRequests=new Map();
     function setCover(image,row,isCurrent=()=>true) {
-      if(!row.cover_path)return;
-      void client.storage.from('covers').createSignedUrl(row.cover_path,180).then(({data})=>{
-        if(data?.signedUrl&&isCurrent())image.src=data.signedUrl;
-      }).catch(()=>{});
+      const path=row.cover_path;
+      if(!path)return;
+      let retried=false;
+      const load=()=>{
+        if(!isCurrent())return;
+        let request=coverRequests.get(path);
+        if(!request){
+          request=client.storage.from('covers').createSignedUrl(path,180)
+            .finally(()=>coverRequests.delete(path));
+          coverRequests.set(path,request);
+        }
+        request.then(({data})=>{
+          if(!isCurrent())return;
+          if(data?.signedUrl)image.src=data.signedUrl;
+          else retry();
+        }).catch(retry);
+      };
+      function retry(){
+        if(retried||!isCurrent())return;
+        retried=true;
+        load();
+      }
+      image.onerror=retry;
+      load();
     }
     function setLike(value) {
       saved=value;
@@ -147,18 +179,23 @@
       sourceVersion++;
       pending=null;
       audio.pause();
+      syncQueue();
       return true;
     }
     function resetPlayback() {
       pending=null;
       sourceVersion++;
       flowActive=false;
-      if(!playing){paintFlow();return;}
-      playing=null;audio.pause();audio.src='aida.mp3';
-      now.querySelector('b').textContent=original.title;
-      now.querySelector('small').textContent=original.subtitle;
-      now.querySelector('img').src=original.cover;
+      playing=null;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      dock.hidden=true;
+      now.querySelector('b').textContent='';
+      now.querySelector('small').textContent='';
+      now.querySelector('img').removeAttribute('src');
       queue=[];
+      syncQueue();
       paintFlow();
       syncPlayControls();
       void updateLike();
@@ -166,13 +203,13 @@
     async function media(trackId) {
       return unwrap(await client.functions.invoke('catalog-playback?track='+encodeURIComponent(trackId),{method:'POST'}));
     }
-    function playTrack(track,row) {
+    function playTrack(track,row,sequence) {
       if(cancelPending()&&playing?.track.id===track.id)return;
       if(playing?.track.id===track.id) {
         if(audio.paused)void resume();else audio.pause();
         return;
       }
-      return start({track,row},row.tracks.map(track=>({track,row})),false);
+      return start({track,row},sequence||tracksOf([row]),false);
     }
     function deadline(task) {
       let timer;
@@ -181,17 +218,24 @@
     }
     async function start(item,sequence,fromFlow,direction=1,remaining=sequence.length,position=null) {
       if(item===featured) {
-        playFlowItem(item);
-        audio.currentTime=0;
+        playFeatured(sequence,fromFlow);
         return;
       }
       if(!loggedIn()) {cancelPending();error('Sign in to play catalog tracks.');openAuth();return;}
-      const {track,row}=item;
+      const {track}=item;
+      let {row}=item;
       const attempt=++sourceVersion,owner=getUser()?.id;
       const valid=()=>sourceVersion===attempt&&owner===getUser()?.id;
       pending={...item,sequence,fromFlow};
+      syncQueue();
       audio.pause();
       try {
+        if(!row){
+          const [release]=await deadline(query({release:track.release_id}));
+          if(!valid())return;
+          if(!release?.tracks.some(entry=>entry.id===track.id))throw new Error('Unavailable');
+          row=release;
+        }
         const source=await deadline(media(track.id));
         if(!valid())return;
         const url=new URL(source.url,apiUrl).href;
@@ -205,20 +249,23 @@
         now.querySelector('b').textContent=track.title;
         now.querySelector('small').textContent=row.artist_name+' · '+row.title;
         const image=now.querySelector('img');
-        image.src=original.cover;
+        image.removeAttribute('src');
         setCover(image,row,()=>playing?.track.id===track.id);
         setLike(false);
         audio.src=url;
+        dock.hidden=false;
+        syncQueue();
         if(position>0)audio.addEventListener('loadedmetadata',()=>{
           if(valid()&&audio.duration>position)audio.currentTime=position;
         },{once:true});
         syncPlayControls();
         void updateLike();
         await deadline(audio.play());
-        if(valid())pending=null;
+        if(valid()){pending=null;syncQueue();}
       } catch (failure) {
         if(!valid())return;
         pending=null;
+        syncQueue();
         const status=failure?.context?.status;
         if(failure?.name==='NotAllowedError'||failure?.name==='AbortError'||status===401||status===429||navigator.onLine===false) {
           error('Playback could not start. Press Play to retry.');
@@ -231,7 +278,7 @@
     function skip(item,sequence,fromFlow,direction,remaining) {
       const index=sequence.findIndex(entry=>entry.track.id===item.track.id);
       const next=index+direction;
-      const target=sequence[fromFlow?(next+sequence.length)%sequence.length:next];
+      const target=sequence[next];
       if(remaining>1&&target)void start(target,sequence,fromFlow,direction,remaining-1);
       else audio.pause();
     }
@@ -245,15 +292,23 @@
       try {await audio.play();}
       catch {error('Playback could not start. Press Play to retry.');}
     }
-    function moveTrack(direction) {
+    function cursor(){
       const fromFlow=pending?.fromFlow??flowActive;
-      const sequence=pending?.sequence??(fromFlow?[...flowTracks,featured]:queue);
-      if(!sequence.length)return false;
+      const sequence=pending?.sequence??(fromFlow?flowSequence():queue);
       const position=sequence.findIndex(item=>item.track.id===(pending?.track.id??playing?.track.id??null));
-      const next=position<0?0:position+direction;
-      const target=sequence[fromFlow?(next+sequence.length)%sequence.length:next];
-      if(target)void start(target,sequence,fromFlow,direction);
-      else if(direction<0)audio.currentTime=0;
+      return {sequence,position,fromFlow};
+    }
+    function syncQueue(){
+      const {sequence,position}=cursor();
+      document.getElementById('prev').disabled=position<=0;
+      document.getElementById('next').disabled=position<0||position>=sequence.length-1;
+      document.dispatchEvent(new Event('indie-queue'));
+    }
+    function moveTrack(direction) {
+      const {sequence,position,fromFlow}=cursor();
+      const target=sequence[position+direction];
+      if(position<0||!target)return false;
+      void start(target,sequence,fromFlow,direction);
       return true;
     }
     audio.addEventListener('seeking',()=>{lastPosition=null;});
@@ -295,7 +350,16 @@
       }).catch(()=>{});
     });
 
-    function card(row) {
+    function includeFeatured(id,sequence){
+      const control=document.getElementById(id);
+      if(!control)return;
+      sequence.unshift(featured);
+      control.onclick=()=>playFeatured(sequence);
+    }
+    function tracksOf(rows){
+      return rows.flatMap(row=>row.tracks.map(track=>({track,row})));
+    }
+    function card(row,sequence) {
       const box=elem('article',null,{class:'track-card'});
       if(row.cover_path) {
         const image=elem('img',null,{alt:'',loading:'lazy'});
@@ -305,11 +369,11 @@
       const copy=elem('div',null,{class:'track-meta'});
       copy.append(elem('b',row.title),elem('small',row.artist_name+' · '+words(({single:'Single',album:'Album'})[row.release_type]||'EP')));
       box.append(copy);
-      if(row.tracks.length)box.append(playControl(row,row.tracks[0],'release'));
+      if(row.tracks.length)box.append(playControl(row,row.tracks[0],'release',sequence));
       box.append(button('Open release',()=>void openDetail({release:row.id})));
       return box;
     }
-    function tile(row) {
+    function tile(row,sequence) {
       const box=elem('article',null,{class:'catalog-tile'});
       const art=button(row.title,()=>void openDetail({release:row.id}));
       art.className='catalog-art';
@@ -322,15 +386,18 @@
       name.textContent=row.title;
       artist.textContent=row.artist_name;
       box.append(art,name,artist);
-      if(row.tracks.length)box.append(playControl(row,row.tracks[0],'release'));
+      if(row.tracks.length)box.append(playControl(row,row.tracks[0],'release',sequence));
       return box;
     }
     function list(target,releases,emptyMessage) {
-      target.replaceChildren(...releases.map(tile));
+      const sequence=tracksOf(releases);
+      target.replaceChildren(...releases.map(row=>tile(row,sequence)));
       if(!releases.length&&emptyMessage)target.append(elem('p',words(emptyMessage)));
     }
-    function appendPage(target,rows,filter,offset,isCurrent) {
-      target.append(...rows.map(card));
+    function appendPage(target,rows,filter,offset,isCurrent,sequence=[]) {
+      sequence.push(...tracksOf(rows));
+      if(queue===sequence)syncQueue();
+      target.append(...rows.map(row=>card(row,sequence)));
       if(rows.length<24||offset>=10000)return;
       const next=button('Load more',async()=>{
         next.disabled=true;
@@ -339,7 +406,7 @@
           const page=await query({...filter,page_offset:start});
           if(!isCurrent())return;
           next.remove();
-          appendPage(target,page,filter,start,isCurrent);
+          appendPage(target,page,filter,start,isCurrent,sequence);
         } catch {
           if(isCurrent())error();
         } finally {next.disabled=false;}
@@ -458,7 +525,9 @@
           search.hidden=false;
           if(!legacySearch.querySelector('.track-card'))legacySearch.hidden=true;
           search.replaceChildren();
-          appendPage(search,rows,{search_text:value},0,()=>revision===searchVersion);
+          const sequence=[];
+          includeFeatured('searchPlay',sequence);
+          appendPage(search,rows,{search_text:value},0,()=>revision===searchVersion,sequence);
         }
       } catch { if(revision===searchVersion)error(); }
     }
@@ -517,7 +586,7 @@
     }
     function matchesPlayer(control) {
       if(!playing)return false;
-      if(control.dataset.collection)return queue===control.sequence;
+      if(control.dataset.collection)return control.sequence.some(item=>item.track.id===playing.track.id);
       if(control.dataset.playArtist)return playing.row.artist_id===control.dataset.playArtist;
       if(control.dataset.playRelease)return playing.row.id===control.dataset.playRelease;
       return playing.track.id===control.dataset.playTrack;
@@ -543,24 +612,14 @@
       document.querySelectorAll('[data-play-track]').forEach(paintPlayControl);
     }
     for(const event of ['play','playing','pause','ended','emptied','error'])audio.addEventListener(event,syncPlayControls);
-    function playControl(row,track,scope='track') {
+    function playControl(row,track,scope='track',sequence) {
       const play=button('',async()=>{
         if(matchesPlayer(play)) {
           await playTrack(playing.track,playing.row);
           return;
         }
-        if(row) {
-          await playTrack(track,row);
-          return;
-        }
-        const attempt=++sourceVersion;
-        try {
-          const [release]=await query({release:track.release_id});
-          if(attempt!==sourceVersion)return;
-          const selected=release?.tracks.find(item=>item.id===track.id);
-          if(selected)await playTrack(selected,release);
-          else error('Track unavailable.');
-        } catch {if(attempt===sourceVersion)error();}
+        if(row)await playTrack(track,row,sequence);
+        else await start({track,row:null},sequence,false);
       });
       play.className=!row?'catalog-library-play':scope.endsWith('-main')?'primary catalog-main-play':'catalog-play';
       if(scope==='artist-main')play.dataset.playArtist=row.artist_id;
@@ -584,14 +643,14 @@
         }
       } catch { /* Keep the unavailable duration marker when no readable value exists. */ }
     }
-    function song(row,track,releasePage) {
+    function song(row,track,releasePage,sequence) {
       const line=elem('article',null,{class:'catalog-song'});
       if(!releasePage&&row.cover_path) {
         const thumb=elem('img',null,{alt:'',class:'catalog-thumb',loading:'lazy'});
         setCover(thumb,row);
         line.append(thumb);
       }
-      line.append(elem('strong',track.title),elem('span','—',{'data-duration':track.id}),playControl(row,track));
+      line.append(elem('strong',track.title),elem('span','—',{'data-duration':track.id}),playControl(row,track,'track',sequence));
         const favorite=button('♡',async()=>{
           const owner=getUser()?.id;
           if(!owner){openAuth();return;}
@@ -666,9 +725,10 @@
       const photo=elem('div',Array.from(first.artist_name)[0]?.toLocaleUpperCase(),{class:'catalog-portrait'});
       void portrait(filter.artist,photo);
       const actions=elem('div',null,{class:'catalog-actions'});
+      const sequence=[];
       const playable=rows.find(row=>row.tracks.length);
       if(playable) {
-        actions.append(playControl(playable,playable.tracks[0],'artist-main'));
+        actions.append(playControl(playable,playable.tracks[0],'artist-main',sequence));
       }
       actions.append(button(following?'Unfollow':'Follow',event=>void changeFollow(filter.artist,following,event.currentTarget)));
       hero.append(photo,elem('h2',first.artist_name),actions);
@@ -676,9 +736,11 @@
       const grid=elem('div',null,{class:'catalog-tiles'});
       body.append(hero,elem('h3',words('Songs')),songs,elem('h3',words('Releases')),grid);
       function append(items) {
+        sequence.push(...tracksOf(items));
+        if(queue===sequence)syncQueue();
         for(const row of items) {
-          songs.append(...row.tracks.map(track=>song(row,track,false)));
-          grid.append(tile(row));
+          songs.append(...row.tracks.map(track=>song(row,track,false,sequence)));
+          grid.append(tile(row,sequence));
         }
         syncPlayControls();
         void loadDurations(items);
@@ -817,6 +879,8 @@
             }));
           }
         }
+        const sequence=rows.map(track=>({track,row:null}));
+        if(mode==='favorites')includeFeatured('likedPlay',sequence);
         for(const track of rows) {
           const row=elem('article',null,{class:'workspace-entry'});
           if(mode==='following') {
@@ -833,7 +897,7 @@
           }
           row.append(elem('strong',track.title+' · '+track.artist_name));
           row.append(button('Open release',()=>void openDetail({release:track.release_id})));
-          row.append(playControl(null,track));
+          row.append(playControl(null,track,'track',sequence));
           if(mode==='favorites')row.append(button('Remove favorite',async()=>{
             try {
               unwrap(await client.from('favorites').delete().eq('user_id',owner).eq('track_id',track.id));
@@ -911,7 +975,8 @@
       libraryMode=mode;
       showView('library',mode==='favorites'?document.querySelector('.nav [data-favorites]'):null,true);
     }
-    return {openCollection,cancelPending,identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,openLibrary,toggleFlow,
+    syncQueue();
+    return {playFeatured,openCollection,cancelPending,identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,openLibrary,toggleFlow,
       mediaInfo:()=>playing?{title:playing.track.title,artist:playing.row.artist_name,album:playing.row.title}:null,
       isFlowActive:()=>flowActive, isFlowPlaying:()=>!audio.paused&&flowItem().track.id===(playing?.track.id??null),
       isEnabled:()=>enabled, isCatalogTrack:()=>!!playing};

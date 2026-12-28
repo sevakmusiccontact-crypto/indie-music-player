@@ -282,3 +282,17 @@ body{
 @media (prefers-reduced-motion:reduce) {
   .beta-launch { display:none; }
 }
+
+.bottom-player { grid-template-columns:minmax(0,1fr) minmax(260px,2fr) minmax(100px,1fr) 36px; }
+.now div { min-width:0; }
+.now b,.now small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.now img { flex:none; }
+#closePlayer { grid-column:4; grid-row:1; background:transparent; border:0; color:inherit;
+  display:grid; place-items:center; padding:0; width:36px; height:36px; border-radius:50%; }
+#closePlayer svg { width:18px; height:18px; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.player-controls button:disabled { opacity:.35; cursor:default; background:transparent; color:inherit; }
+@media(max-width:760px){
+  .bottom-player { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px; gap:4px 7px; }
+  #closePlayer { grid-column:3; }
+  .timeline { min-width:0; gap:4px; }
+}
