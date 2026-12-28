@@ -22,16 +22,15 @@
     const detail=document.getElementById('catalogView');
     const title=detail.querySelector('h1');
     const body=detail.querySelector('.catalog-layout');
-    const now=document.querySelector('.bottom-player .now');
+    const now=document.querySelector('.now');
     const like=document.getElementById('like');
-    const dock=now.closest('.bottom-player');
     let enabled=false, active=null, actorVersion=0, sourceVersion=0, currentDetail=null, detailVersion=0, searchVersion=0;
     let searchTimer, stallTimer, playing=null, saved=false, playlistId=null, libraryMode='favorites', libraryVersion=0;
     let elapsed=0,lastPosition=null,lastAttempt=0,processing=false,queue=[],pending=null,collection=null;
     const parameters=['release','artist','genre'];
     let initialRoute=true;
     let flowActive=false, flowTracks=[], flowRevision=0;
-    const flowCard=document.getElementById('flowTrackPlay').closest('.track-card');
+    const flowCard=document.querySelector('.flow-preview');
     const flowImage=flowCard.querySelector('img');
     const flowTitle=flowCard.querySelector('b');
     const flowArtist=flowCard.querySelector('small');
@@ -93,7 +92,7 @@
       now.querySelector('small').textContent='SEVAK · Single';
       now.querySelector('img').src='cover.jpg';
       audio.src='aida.mp3';
-      dock.hidden=false;
+      syncDockVisibility();
       syncQueue();
       paintFlow();
       void audio.play().catch(()=>error('Track unavailable.'));
@@ -190,7 +189,7 @@
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
-      dock.hidden=true;
+      syncDockVisibility();
       now.querySelector('b').textContent='';
       now.querySelector('small').textContent='';
       now.querySelector('img').removeAttribute('src');
@@ -253,7 +252,7 @@
         setCover(image,row,()=>playing?.track.id===track.id);
         setLike(false);
         audio.src=url;
-        dock.hidden=false;
+        syncDockVisibility();
         syncQueue();
         if(position>0)audio.addEventListener('loadedmetadata',()=>{
           if(valid()&&audio.duration>position)audio.currentTime=position;

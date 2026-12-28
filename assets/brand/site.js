@@ -230,9 +230,17 @@ if (window.Telegram?.WebApp) {
 // Reserve the measured dock height, including the mobile navigation and safe area.
 const dock = document.querySelector('.bottom-player');
 const dockNavigation = document.querySelector('.sidebar');
+function syncDockVisibility(){
+  const inline=document.querySelector('.flow-controls');
+  const hasSource=document.getElementById('audio').hasAttribute('src');
+  const inFlow=document.body.classList.contains('flow-open');
+  dock.hidden=inFlow||!hasSource;
+  inline.hidden=!inFlow||!hasSource;
+  document.querySelector('.flow-preview').hidden=hasSource;
+}
 function updateDockClearance() {
   const mobile=window.matchMedia('(max-width:760px)').matches;
-  const height=dock.hidden?(mobile?dockNavigation.getBoundingClientRect().height:0):
+  const height=dock.hidden||document.body.classList.contains('flow-open')?(mobile?dockNavigation.getBoundingClientRect().height:0):
     Math.ceil(window.innerHeight - dock.getBoundingClientRect().top);
   document.documentElement.style.setProperty('--dock-clearance', Math.max(0, height) + 'px');
 }

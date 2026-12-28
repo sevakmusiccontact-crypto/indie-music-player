@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="INDIE MUSIC">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>INDIE MUSIC — Your music space</title>
-<link rel="stylesheet" href="assets/brand/site.css?v=beta-02q">
+<link rel="stylesheet" href="assets/brand/site.css?v=beta-03">
 <link rel="stylesheet" href="assets/brand/profile.css?v=beta-02">
 <link rel="stylesheet" href="assets/brand/workspaces.css?v=compact-catalog-1">
 <link rel="stylesheet" href="assets/brand/music-catalog.css?v=beta-02">
@@ -184,15 +184,11 @@
 <div class="empty" style="margin-top:18px">More artist profiles are coming soon.</div>
 <div class="catalog-layout" id="publishedArtists" data-dynamic hidden></div>
 </section>
-<section class="view" id="flow">
-<div class="flow-hero"><div>
-
-  <div class="eyebrow">YOUR PERSONAL MUSIC STREAM</div>
-  <h1>Let the music find you.</h1>
-  <p class="subhead flow-sub">Listen to new releases in INDIE FLOW.</p>
-  <button class="primary" id="flowPlay" data-dynamic>▶ &nbsp; Start my Flow</button>
-</div><img src="assets/brand/logos/indie-flow.webp" width="960" height="640" alt="INDIE FLOW">
-</div>
+<section class="view" id="flow" aria-labelledby="flowTitle">
+  <div class="flow-glass">
+    <button id="flowBack" type="button" data-view="home" data-label="Back to home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="flowMenu" type="button" aria-controls="flowSettings" aria-expanded="false" data-label="Choose your starting vibe" aria-label="Choose your starting vibe"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <div id="flowSettings" hidden>
 <div class="section flow-section">
   <div class="section-head"><h2>Choose your starting vibe</h2><span>Coming soon</span></div>
   <div class="flow-moods" id="flowMoods">
@@ -203,15 +199,18 @@
     <button class="mood" data-mood="Discover">Discover</button>
   </div>
 </div>
-<div class="section flow-section">
-  <div class="section-head"><h2>Playing in your Flow</h2><span>Available now</span></div>
-  <div class="track-card">
-    <img src="cover.jpg" alt="Айда cover">
-    <div class="track-meta" data-dynamic><b>Айда</b><small>SEVAK</small></div>
-    <button class="track-play" id="flowTrackPlay" aria-label="Play Айда" >▶</button>
-  </div>
   <p class="flow-note" id="flowNote" data-dynamic>Personal recommendations are coming soon.</p>
-</div>
+    </div>
+    <canvas id="flowCanvas" aria-hidden="true"></canvas>
+    <div class="flow-center">
+      <h1 id="flowTitle">INDIE <span>FLOW</span></h1>
+      <button id="flowPlay" class="main-play" type="button" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 13 8-13 8Z" fill="currentColor"/><path class="player-icon-pause" d="M8 5v14m8-14v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="flow-controls" hidden></div>
+  <div class="flow-preview" data-dynamic><img alt=""><div><b>Айда</b><small>SEVAK</small></div></div>
 </section>
 </main>
 </div>
@@ -249,14 +248,14 @@
 
 <!-- Load the Supabase v2 browser library before creating the client. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/brand/site.js?v=beta-02q"></script>
+<script src="assets/brand/site.js?v=beta-03"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
 <script src="assets/brand/workspaces-i18n.js?v=beta-01"></script>
 <script src="assets/brand/workspace-dashboard.js"></script>
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
 <script src="assets/brand/workspaces.js?v=beta-01"></script>
 <script src="assets/brand/music-catalog-i18n.js?v=beta-02"></script>
-<script src="assets/brand/music-catalog.js?v=beta-02q"></script>
+<script src="assets/brand/music-catalog.js?v=beta-03"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -345,19 +344,30 @@ function toggleFeatured() {
 document.getElementById('heroPlay').addEventListener('click',toggleFeatured);
 const flowPlay=document.getElementById('flowPlay');
 function syncFlowPlay(){
-  const active=musicCatalog?.isFlowPlaying()??!audio.paused;
-  const label=t(active?'Pause Flow':'Start my Flow');
-  flowPlay.textContent=(active?'❚❚  ':'▶  ')+label;
-  flowPlay.setAttribute('aria-label',label);
-  const track=document.getElementById('flowTrackPlay');
-  track.textContent=active?'❚❚':'▶';
-  track.setAttribute('aria-label',t(active?'Pause':'Play')+' · '+track.closest('.track-card').querySelector('b').textContent);
+  const active=!audio.paused;
+  flowPlay.classList.toggle('is-playing',active);
+  flowPlay.setAttribute('aria-label',t(active?'Pause':'Play'));
 }
 document.addEventListener('indie-flow-state',syncFlowPlay);
-flowPlay.addEventListener('click',()=>musicCatalog.toggleFlow());
-document.getElementById('flowTrackPlay').addEventListener('click',()=>musicCatalog.toggleFlow());
+flowPlay.addEventListener('click',()=>{
+  if(audio.hasAttribute('src'))togglePlay();
+  else musicCatalog.toggleFlow();
+});
 function syncMood(){const mood=document.querySelector('.mood.active');document.getElementById('flowNote').textContent=mood.dataset.mood==='For You'?t('Personal recommendations are coming soon.'):t('Starting vibe')+' · '+t(mood.dataset.mood)+'. '+t('Personal recommendations are coming soon.');}
 document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.mood').forEach(x=>x.classList.toggle('active',x===btn));syncMood();}));
+const flowMenu=document.getElementById('flowMenu');
+const flowSettings=document.getElementById('flowSettings');
+function showFlowSettings(open){
+  flowSettings.hidden=!open;
+  flowMenu.setAttribute('aria-expanded',String(open));
+}
+flowMenu.onclick=()=>showFlowSettings(flowSettings.hidden);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!flowSettings.hidden){showFlowSettings(false);flowMenu.focus();}
+});
+document.addEventListener('click',event=>{
+  if(!flowSettings.contains(event.target)&&!flowMenu.contains(event.target))showFlowSettings(false);
+});
 audio.addEventListener('play',()=>{syncPlay();syncFlowPlay()});
 audio.addEventListener('pause',()=>{syncPlay();syncFlowPlay()});
 audio.addEventListener('emptied',()=>{syncPlay();syncFlowPlay()});
@@ -392,6 +402,12 @@ function showView(id, source, scroll){
   });
   views.forEach(view=>view.classList.toggle('active',view.id===id));
   document.body.classList.toggle('profile-open',id==='profile');
+  document.body.classList.toggle('flow-open',id==='flow');
+  const inline=document.querySelector('.flow-controls');
+  if(id==='flow'&&dock.childElementCount)inline.append(...dock.children);
+  else if(id!=='flow'&&inline.childElementCount)dock.append(...inline.children);
+  syncDockVisibility();
+  updateDockClearance();
   const viewUrl=new URL(location.href);
   if(id==='profile'&&viewUrl.searchParams.get('view')!=='profile'){
     viewUrl.searchParams.set('view','profile');
@@ -681,5 +697,6 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{
 })();
 
 </script>
+<script src="assets/brand/flow-visualizer.js?v=beta-03"></script>
 </body>
 </html>
