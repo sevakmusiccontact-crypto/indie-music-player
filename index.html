@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>INDIE MUSIC — Your music space</title>
 <link rel="stylesheet" href="assets/brand/site.css?v=beta-01">
-<link rel="stylesheet" href="assets/brand/profile.css?v=profile-bold-1">
+<link rel="stylesheet" href="assets/brand/profile.css?v=beta-02">
 <link rel="stylesheet" href="assets/brand/workspaces.css?v=compact-catalog-1">
-<link rel="stylesheet" href="assets/brand/music-catalog.css?v=credits-1">
+<link rel="stylesheet" href="assets/brand/music-catalog.css?v=beta-02">
 </head>
 <body>
 <div class="beta-launch" aria-hidden="true"><img src="assets/brand/logos/indie-music-light.webp" alt=""></div>
@@ -93,9 +93,12 @@
 </section>
 <section class="view" id="playlist" aria-labelledby="playlistTitle">
 <button class="section-link genre-link" type="button" id="leavePlaylist">Back to playlists</button>
-<h1 id="playlistTitle" tabindex="-1" data-dynamic></h1>
+<div class="collection-head">
 <img class="playlist-detail-cover" id="playlistCover" alt="" width="768" height="768">
-<p class="empty playlist-empty">There are no tracks in this playlist yet.</p>
+<div><h1 id="playlistTitle" tabindex="-1" data-dynamic></h1>
+<span id="collectionCount"></span><div id="collectionPlay"></div></div></div>
+<div id="collectionTracks" class="catalog-songs"></div>
+<p class="empty playlist-empty" hidden>There are no tracks in this playlist yet.</p>
 </section>
 <section class="view" id="genres" aria-labelledby="genresTitle">
 <button class="section-link genre-link" type="button" id="leaveGenres" data-view="home">Back to home</button>
@@ -222,7 +225,7 @@
 <button id="next" aria-label="Play track again" data-label="Play track again"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 5v14M6 5l10 7-10 7Z"/></svg></button>
 <button id="repeat" aria-pressed="false" aria-label="Repeat" data-label="Repeat" title="Repeat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m17 3 3 3-3 3m3-3H7a3 3 0 0 0-3 3v1m3 11-3-3 3-3m-3 3h13a3 3 0 0 0 3-3v-1"/></svg></button>
 </div>
-<div class="timeline"><span id="current">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Track progress" data-label="Track progress"><span id="duration">0:00</span></div>
+<div class="timeline"><span id="current">0:00</span><input id="seek" disabled type="range" min="0" max="1000" value="0" aria-label="Track progress" data-label="Track progress"><span id="duration">—</span></div>
 </div>
 <label class="player-extra"><span>Volume</span> <input type="range" id="volume" min="0" max="1" step=".05" value="1" aria-label="Volume" data-label="Volume"></label>
 </div>
@@ -251,8 +254,8 @@
 <script src="assets/brand/workspace-dashboard.js"></script>
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
 <script src="assets/brand/workspaces.js?v=beta-01"></script>
-<script src="assets/brand/music-catalog-i18n.js?v=credits-1"></script>
-<script src="assets/brand/music-catalog.js?v=beta-01"></script>
+<script src="assets/brand/music-catalog-i18n.js?v=beta-02"></script>
+<script src="assets/brand/music-catalog.js?v=beta-02"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -278,13 +281,13 @@ function syncPlay(){
     control.setAttribute('aria-label',t(featured?'Pause':'Play')+' Айда');
   }
 }
-function togglePlay(){if(audio.paused&&musicCatalog?.isCatalogTrack()){void musicCatalog.resume();return;}if(audio.paused)audio.play().catch(()=>notify('Audio could not start. Check that aida.mp3 is in this folder.'));else audio.pause()}
+function togglePlay(){if(musicCatalog?.cancelPending())return;if(audio.paused&&musicCatalog?.isCatalogTrack()){void musicCatalog.resume();return;}if(audio.paused)audio.play().catch(()=>notify('Audio could not start. Check that aida.mp3 is in this folder.'));else audio.pause()}
 play.addEventListener('click',togglePlay);
 if('mediaSession' in navigator) {
   const session=navigator.mediaSession;
   const handlers={
     play:()=>{if(audio.paused)togglePlay();},
-    pause:()=>audio.pause(),
+    pause:()=>{musicCatalog?.cancelPending();audio.pause();},
     previoustrack:()=>document.getElementById('prev').click(),
     nexttrack:()=>document.getElementById('next').click(),
     seekbackward:({seekOffset})=>seekMedia(audio.currentTime-(seekOffset||10)),
@@ -307,8 +310,8 @@ if('mediaSession' in navigator) {
     }catch{}
   }
   for(const event of ['play','pause','loadedmetadata','ended','emptied'])audio.addEventListener(event,syncSession);
-  for(const event of ['loadedmetadata','seeked','ratechange','pause','playing'])audio.addEventListener(event,()=>{
-    if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
+  for(const event of ['emptied','durationchange','loadedmetadata','seeked','ratechange','pause','playing'])audio.addEventListener(event,()=>{
+    if(!Number.isFinite(audio.duration)||audio.duration<=0){try{session.setPositionState();}catch{}return;}
     try{session.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:audio.playbackRate});}catch{}
   });
   syncSession();
@@ -340,12 +343,21 @@ document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=
 audio.addEventListener('play',()=>{syncPlay();syncFlowPlay()});
 audio.addEventListener('pause',()=>{syncPlay();syncFlowPlay()});
 audio.addEventListener('emptied',()=>{syncPlay();syncFlowPlay()});
-audio.addEventListener('loadedmetadata',()=>duration.textContent=fmt(audio.duration));
-audio.addEventListener('timeupdate',()=>{current.textContent=fmt(audio.currentTime);if(audio.duration)seek.value=audio.currentTime/audio.duration*1000});
-seek.addEventListener('input',()=>{if(audio.duration)audio.currentTime=seek.value/1000*audio.duration});
+function syncTimeline(){
+  const total=audio.duration;
+  const ready=audio.readyState>=1&&Number.isFinite(total)&&total>0;
+  const position=Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0;
+  duration.textContent=ready?fmt(total):'—';
+  current.textContent=fmt(ready?Math.min(position,total):position);
+  seek.disabled=!ready;
+  seek.value=ready?Math.min(1000,position/total*1000):0;
+}
+for(const event of ['loadstart','emptied','loadedmetadata','durationchange','timeupdate','seeked','playing','error'])audio.addEventListener(event,syncTimeline);
+syncTimeline();
+seek.addEventListener('input',()=>{if(!seek.disabled)audio.currentTime=seek.value/1000*audio.duration});
 document.getElementById('volume').addEventListener('input',event=>{audio.volume=Number(event.target.value);});
 document.getElementById('prev').addEventListener('click',()=>{if(!musicCatalog?.moveTrack(-1))audio.currentTime=0;});
-document.getElementById('next').addEventListener('click',()=>{if(musicCatalog?.isCatalogTrack()||musicCatalog?.isFlowActive()){musicCatalog.moveTrack(1);return;}audio.currentTime=0;audio.play().catch(()=>{})});
+document.getElementById('next').addEventListener('click',()=>{if(musicCatalog?.moveTrack(1))return;audio.currentTime=0;audio.play().catch(()=>{})});
 document.getElementById('repeat').addEventListener('click',e=>{repeatOn=!repeatOn;audio.loop=repeatOn;e.currentTarget.setAttribute('aria-pressed',String(repeatOn));document.getElementById('profileRepeat').setAttribute('aria-pressed',String(repeatOn));notify(repeatOn?'Repeat is on':'Repeat is off')});
 document.getElementById('like').addEventListener('click',e=>{if(musicCatalog?.isEnabled()){void musicCatalog.toggleFavorite();return;}liked=!liked;e.currentTarget.setAttribute('aria-pressed',String(liked));renderLibrary();notify(liked?'Added to your library':'Removed from your library')});
 function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" >▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.addEventListener('click',toggleFeatured);localize(box);syncPlay()}
@@ -405,6 +417,7 @@ for(const button of playlistButtons){
     playlistCover.src=button.querySelector('img').src;
     showView('playlist',button,true);
     playlistTitle.focus();
+    musicCatalog.openCollection(button.dataset.playlist);
   });
 }
 document.getElementById('leavePlaylist').addEventListener('click',()=>{

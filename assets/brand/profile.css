@@ -222,3 +222,15 @@ button.profile-row:hover { background: #f1d9ff21; }
 }
 .profile-brand-bold img { width: 48%; }
 .profile-workspace-card img[src$="-bold.svg"] { filter: none; }
+
+.profile-open .account-symbol,.profile-open .account-symbol .account-profile-bold,
+.profile-open .profile-brand-bold,.profile-open .profile-brand-bold img {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  filter: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.profile-open .account-symbol { border-radius: 50%; }
+.profile-open .account-symbol .account-profile-bold { object-fit: contain; }

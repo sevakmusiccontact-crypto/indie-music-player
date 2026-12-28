@@ -1,4 +1,7 @@
 Object.assign(window.indieWorkspaceCopy,{
+ 'Tracks count':['Треков','Titres','Canciones'],
+ 'Loading tracks…':['Загрузка треков…','Chargement des titres…','Cargando canciones…'],
+ 'Could not load tracks.':['Не удалось загрузить треки.','Impossible de charger les titres.','No se pudieron cargar las canciones.'],
  'Close':['Закрыть','Fermer','Cerrar'],
  'Favorites':['В избранное','Ajouter aux favoris','Añadir a favoritos'],
  'Pause':['Пауза','Pause','Pausa'],

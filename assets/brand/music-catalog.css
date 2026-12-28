@@ -142,3 +142,16 @@
   .catalog-song strong { flex-basis:calc(100% - 100px); }
   .catalog-song [data-duration] { margin-right:auto; }
 }
+
+.collection-head {
+  display:grid; grid-template-columns:clamp(84px,26vw,144px) minmax(0,1fr);
+  align-items:center; gap:14px; padding:12px; margin:12px 0;
+  background:var(--glass); border:1px solid white; border-radius:20px; box-shadow:var(--glass-shadow);
+}
+.collection-head .playlist-detail-cover { width:100%; margin:0; border-radius:14px; }
+.collection-head h1 { font-size:clamp(17px,4vw,25px); margin:0 0 5px; overflow-wrap:anywhere; }
+#collectionCount { font-size:13px; color:#615575; }
+#collectionPlay button { margin-top:8px; min-height:44px; max-width:100%; }
+#collectionTracks .catalog-song { display:grid; grid-template-columns:40px minmax(0,1fr) 44px; }
+#collectionTracks small { display:block; color:#615575; overflow-wrap:anywhere; }
+#collectionTracks button { height:44px; background:#7c3aed; border-radius:50%; color:white; border:0; }
