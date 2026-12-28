@@ -234,7 +234,10 @@ function syncDockVisibility(){
   const inline=document.querySelector('.flow-controls');
   const hasSource=document.getElementById('audio').hasAttribute('src');
   const inFlow=document.body.classList.contains('flow-open');
-  dock.hidden=inFlow||!hasSource;
+  const inRadio=document.getElementById('radio').classList.contains('active');
+  const radioPanel=document.querySelector('.radio-controls');
+  radioPanel.hidden=!inRadio||!hasSource||!document.body.classList.contains('radio-playing');
+  dock.hidden=inFlow||inRadio||!hasSource;
   inline.hidden=!inFlow||!hasSource;
   document.querySelector('.flow-preview').hidden=hasSource;
 }

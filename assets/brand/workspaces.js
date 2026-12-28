@@ -62,6 +62,7 @@
     const errorMessage = error => error?.message==='Invalid artist photo.'?'Invalid artist photo.':({
       '54000':'Too many feedback requests. Try again later.',
       '42501':error?.message==='Fresh TOTP verification required'?'Enter a fresh authenticator code and try again.':'Access denied.',
+      radio_input:'Check the rights basis, territory and UTC expiry.',
       founder_totp:'Authenticator verification failed. Try a current code.',
       founder_input:'Complete the rights declaration and enter a six-digit code.'
     })[error?.code] || 'The operation could not be completed.';
@@ -155,7 +156,7 @@
       const items=[['overview','Overview'],['artist','Artists'],['releases','Releases'],['catalog','Catalog'],
         ['moderation','Moderation'],['analytics','Listening analytics'],['reports','Reports and support']];
       if(access.admin_rank>=2) items.splice(1,0,['users','Users and roles'],['verification','Verification']);
-      if(access.admin_rank>=2) items.push(['genres','Genres'],['audit','Audit log']);
+      if(access.admin_rank>=2) items.push(['genres','Genres'],['radio','INDIE ONE'],['audit','Audit log']);
       return items;
     };
     async function refreshAccess() {
@@ -192,6 +193,7 @@
       item.append(box);
     }
     const auditLabels={
+      'radio.grant':'Broadcast permission granted','radio.revoke':'Broadcast permission revoked',
       'role.granted':'Role granted','role.revoked':'Role revoked','owner.bootstrapped':'Owner assigned',
       'owner.artist_enabled':'Artist profile access enabled','artist.verification_changed':'Artist verification updated',
       'verification.decided':'Verification decision recorded','release.approved':'Release approved',
@@ -299,11 +301,53 @@
         editor.finish();
       }
     }
+    async function radioRights(target) {
+      const records=await rpc('indie_one_admin');
+      const factors=unwrap(await client.auth.mfa.listFactors()).totp.filter(f=>f.status==='verified');
+      const userId=getUser()?.id;
+      target.append(node('p',label('Only worldwide permissions can go on air.')));
+      if(!records.length)target.append(node('p',label('No records yet.')));
+      if(!factors.length)target.append(button('Confirm two-factor authentication',()=>void open('security')));
+      for(const row of records){
+        const item=entry(target,row.title,row.artist);
+        if(row.basis)item.append(node('p',[row.territory,dateText(row.expires_at),row.basis].join(' · ')));
+        if(!factors.length)continue;
+        const details=node('details');
+        details.append(node('summary',label('Broadcast rights')));
+        const panel=node('form',null,{class:'workspace-actions'});
+        const proof=field(panel,'Broadcast rights basis','textarea',{minlength:8,maxlength:1000});
+        const territory=field(panel,'Territory','text',{placeholder:'WORLD / FR',maxlength:5});
+        const expiry=field(panel,'Expires (UTC)','datetime-local');
+        const code=field(panel,'Authenticator code','text',{inputmode:'numeric',autocomplete:'one-time-code',maxlength:6});
+        const apply=operation=>action(async()=>{
+          const args={target:row.id,operation};
+          if(operation==='grant'){
+            const end=Date.parse(expiry.value+'Z');
+            if(proof.value.trim().length<8||!(/^(WORLD|[A-Z]{2})$/).test(territory.value.trim().toUpperCase())||!(end>Date.now()))
+              throw {code:'radio_input'};
+            Object.assign(args,{basis:proof.value.trim(),territory:territory.value.trim().toUpperCase(),expires_at:new Date(end).toISOString()});
+          }
+          const value=code.value.trim();
+          code.value='';
+          if(!/^\d{6}$/.test(value))throw {code:'founder_totp'};
+          if(!confirm(label(operation==='grant'?'Grant broadcast permission?':'Revoke broadcast permission?')))return;
+          const result=await client.auth.mfa.challengeAndVerify({factorId:factors[0].id,code:value});
+          if(result.error)throw {code:'founder_totp'};
+          if(userId===getUser()?.id&&details.isConnected)await rpc('indie_one_manage',args);
+        });
+        panel.addEventListener('submit',event=>event.preventDefault());
+        panel.append(button('Grant broadcast permission?',apply('grant'),true));
+        if(row.basis&&!row.revoked_at)panel.append(button('Revoke broadcast permission?',apply('revoke')));
+        details.append(panel);
+        item.append(details);
+      }
+    }
     async function admin(target) {
       if(access.admin_rank===0) {
         await security(target);
         return;
       }
+      if(section==='radio'&&access.admin_rank>=2)return radioRights(target);
       if(section==='overview'||section==='analytics') {
         const [data,listens]=await Promise.all([rpc('indie_admin_overview'),rpc('indie_listen_stats',{artist:null})]);
         if(section==='analytics') {

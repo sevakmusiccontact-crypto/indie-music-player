@@ -173,3 +173,24 @@ Object.assign(window.indieWorkspaceCopy,{
   'Event details':['Подробности события','Détails de l’événement','Detalles del evento']
 });
 window.indieWorkspaceCopy.Draft=['Черновик','Brouillon','Borrador'];
+Object.assign(window.indieWorkspaceCopy,{
+  'Broadcast rights':['Права на эфир','Droits de diffusion','Derechos de emisión'],
+  'Broadcast rights basis':['Основание права на вещание','Justificatif des droits','Justificación de los derechos'],
+  'Territory':['Территория','Territoire','Territorio'],
+  'Expires (UTC)':['Окончание срока (UTC)','Expiration (UTC)','Vencimiento (UTC)'],
+  'Authenticator code':['Код аутентификатора','Code d’authentification','Código del autenticador'],
+  'Grant broadcast permission?':['Разрешить вещание?','Autoriser la diffusion ?','¿Autorizar la emisión?'],
+  'Revoke broadcast permission?':['Отозвать разрешение на вещание?','Révoquer l’autorisation ?','¿Revocar la autorización?'],
+  'Broadcast permission granted':['Вещание разрешено','Diffusion autorisée','Emisión autorizada'],
+  'Broadcast permission revoked':['Разрешение отозвано','Autorisation révoquée','Autorización revocada'],
+  'Check the rights basis, territory and UTC expiry.':['Проверьте основание, территорию и срок в UTC.','Vérifiez le justificatif, le territoire et la date UTC.','Revisa la justificación, el territorio y la fecha UTC.'],
+  'Only worldwide permissions can go on air.':['Для эфира нужны права на весь мир (WORLD).','Seuls les droits mondiaux (WORLD) permettent la diffusion.','Solo los derechos mundiales (WORLD) permiten emitir.'],
+  'Now on air':['Сейчас в эфире','En direct','En directo'],
+  'Artist page':['Страница артиста','Page de l’artiste','Página del artista'],
+  'Connect':['Подключиться к эфиру','Écouter en direct','Conectar a la radio'],
+  'Disconnect':['Отключиться','Se déconnecter','Desconectar'],
+  'Connecting':['Подключение…','Connexion…','Conectando…'],
+  'Reconnecting':['Восстановление связи…','Reconnexion…','Reconectando…'],
+  'Disconnected':['Отключено','Déconnecté','Desconectado'],
+  'Off air':['Эфир недоступен','Hors antenne','Fuera del aire']
+});
