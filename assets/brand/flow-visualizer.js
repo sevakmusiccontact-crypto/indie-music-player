@@ -4,6 +4,8 @@
   if(!ctx)return;
   const player=document.getElementById('audio');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop=matchMedia('(min-width:761px) and (pointer:fine)');
+  const canAnimate=()=>!reduced.matches||desktop.matches;
   const visible=()=>!document.hidden&&document.getElementById('flow').classList.contains('active');
   const TAU=2*Math.PI;
   let context, analyser, source, captured, frame=0, previous=0, phase=0;
@@ -12,7 +14,7 @@
 
   // Analyse a tap only. The original element always owns audio output and playback.
   function connect(){
-    if(!visible()||player.paused||reduced.matches||!player.captureStream||!window.AudioContext)return;
+    if(!visible()||player.paused||!canAnimate()||!player.captureStream||!window.AudioContext)return;
     try {
       if(!context){
         context=new AudioContext();
@@ -38,18 +40,22 @@
     return count?sum/(255*count):0;
   }
   function update(dt){
-    const running=!player.paused&&player.readyState>=2&&!reduced.matches;
+    const running=!player.paused&&player.readyState>=2&&canAnimate();
     let low=0,mid=0,high=0;
     if(running&&source&&context.state==='running'){
-      analyser.getByteFrequencyData(bins);
+      try {analyser.getByteFrequencyData(bins);}
+      catch {bins.fill(0);source.disconnect();source=null;}
       low=band(40,180);mid=band(180,1300);high=band(1300,7200);
     }
+    // Reduced motion on desktop: keep only a slow, low-amplitude change.
+    const strength=reduced.matches ? .12 : 1;
+    low*=strength;mid*=strength;high*=strength;
     const ease=1-Math.exp(-dt*6);
     bass+=(low-bass)*ease;
     mids+=(mid-mids)*ease;
     treble+=(high-treble)*ease;
     motion+=((running?1:0)-motion)*ease;
-    phase+=dt*motion*(.38+bass*.65);
+    phase+=dt*motion*(.38+bass*.65)*strength;
   }
 
   function ribbon(offset,reverse){
@@ -157,12 +163,12 @@
   function tick(time){
     frame=0;
     if(!visible())return;
-    if(!previous||time-previous>=40){
+    if(!previous||time-previous>=(reduced.matches?100:40)){
       update(previous?Math.min(.1,(time-previous)/1000):.04);
       previous=time;
       draw();
     }
-    if(!reduced.matches&&(!player.paused||motion>.005))frame=requestAnimationFrame(tick);
+    if(canAnimate()&&(!player.paused||motion>.005))frame=requestAnimationFrame(tick);
     else if(context?.state==='running')context.suspend().catch(()=>{});
   }
   function refresh(){
@@ -184,5 +190,6 @@
   document.addEventListener('indie-view',refresh);
   document.addEventListener('visibilitychange',refresh);
   reduced.addEventListener('change',refresh);
+  desktop.addEventListener('change',refresh);
   new ResizeObserver(refresh).observe(canvas);
 })();
