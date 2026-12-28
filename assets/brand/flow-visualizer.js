@@ -19,7 +19,6 @@
         analyser=context.createAnalyser();
         analyser.fftSize=1024;
         analyser.smoothingTimeConstant=.72;
-
       }
       if(!captured)captured=player.captureStream();
       if(context.state==='suspended')context.resume().catch(()=>{});
@@ -99,16 +98,16 @@
   }
   function draw(){
     const w=canvas.width,h=canvas.height;
-    const r=Math.min(w*.51,h*.382);
+    const r=Math.min(w*.51,h*.39);
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,w,h);
     background(w,h);
     ctx.translate(w/2,h*.49);
-    ctx.scale(r,r*1.06);
+    ctx.scale(Math.min(w*.51,r*1.22),r*1.08);
     const core=ctx.createRadialGradient(-.06,.04,.06,0,0,1.1);
-    core.addColorStop(0,'#fbecff');
-    core.addColorStop(.49,'#efd8f8');
-    core.addColorStop(.78,'#bb81e7');
+    core.addColorStop(0,'#e5c1f8');
+    core.addColorStop(.49,'#e4c2f4');
+    core.addColorStop(.78,'#b77adf');
     core.addColorStop(1,'#ad87df00');
     ctx.fillStyle=core;
     ctx.fillRect(-1.15,-1.15,2.3,2.3);
@@ -158,7 +157,7 @@
   function tick(time){
     frame=0;
     if(!visible())return;
-    if(!previous||time-previous>=32){
+    if(!previous||time-previous>=40){
       update(previous?Math.min(.1,(time-previous)/1000):.04);
       previous=time;
       draw();
@@ -174,7 +173,7 @@
       if(context?.state==='running')context.suspend().catch(()=>{});
       return;
     }
-    const ratio=Math.min(devicePixelRatio||1,1.5);
+    const ratio=Math.min(devicePixelRatio||1,1.5,1400/canvas.clientWidth);
     const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
     if(!w||!h)return;
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
