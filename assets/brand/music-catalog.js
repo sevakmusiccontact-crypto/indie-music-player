@@ -430,13 +430,23 @@
     function appendPage(target,rows,filter,offset,isCurrent,sequence=[]) {
       sequence.push(...tracksOf(rows));
       if(queue===sequence)syncQueue();
-      target.append(...rows.map(row=>card(row,sequence)));
+      if(filter.genre){
+        for(const row of rows){
+          const group=elem('section',null,{class:'catalog-songs'});
+          const heading=button(row.artist_name+' · '+row.title,()=>void openDetail({release:row.id}));
+          heading.textContent=row.artist_name+' · '+row.title;
+          group.append(heading,...row.tracks.map(track=>song(row,track,false,sequence)));
+          target.append(group);
+        }
+        void loadDurations(rows);
+      }else target.append(...rows.map(row=>card(row,sequence)));
       if(rows.length<24||offset>=10000)return;
       const next=button('Load more',async()=>{
         next.disabled=true;
         try {
           const start=offset+rows.length;
-          const page=await query({...filter,page_offset:start});
+          const result=await query({...filter,page_offset:start});
+          const page=filter.genre?result.filter(row=>row.genres?.some(genre=>genre.slug===filter.genre)&&row.tracks?.length):result;
           if(!isCurrent())return;
           next.remove();
           appendPage(target,page,filter,start,isCurrent,sequence);
@@ -537,7 +547,6 @@
           row.append(elem('b',name),button('Open artist',()=>void openDetail({artist})));
           return row;
         }));
-        enableGenres();
         if(initialRoute) {
           initialRoute=false;
           const route=readRoute();
@@ -564,16 +573,15 @@
         }
       } catch { if(revision===searchVersion)error(); }
     }
-    function enableGenres() {
-      if(!enabled)return;
-      for(const genre of document.querySelectorAll('li.genre[data-genre]')) {
-        if(genre.querySelector('.catalog-genre-action'))continue;
-        const caption=genre.querySelector('.genre-name');
-        const target=elem('button',null,{type:'button',class:'catalog-genre-action','aria-label':caption.textContent});
-        target.onclick=()=>void openDetail({genre:genre.dataset.genre,caption:caption.textContent});
-        genre.append(target);
-      }
-    }
+    const groupedGenres={
+      acoustic:'acoustic-folk',folk:'acoustic-folk',jazz:'jazz-blues',blues:'jazz-blues',
+      rock:'rock-alternative','indie-alternative':'indie','dance-edm':'dance'
+    };
+    const genreNames={
+      'acoustic-folk':'Acoustic / Folk','jazz-blues':'Jazz / Blues',
+      'rock-alternative':'Rock / Alternative',indie:'Indie',dance:'Dance'
+    };
+    window.indieOpenGenre=slug=>openDetail({genre:groupedGenres[slug]||slug});
     async function changeFollow(artist,following,target) {
       if(!loggedIn()){openAuth();return;}
       const owner=getUser().id;
@@ -800,19 +808,26 @@
       const revision=++detailVersion;
       if(!params||body.querySelector('dialog[open]'))return;
       try {
-        const {caption,...filter}=params;
-        const rows=await query(filter);
+        const filter=params;
+        const result=await query(filter);
+        const rows=filter.genre?result.filter(row=>row.genres?.some(genre=>genre.slug===filter.genre)&&row.tracks?.length):result;
         if(revision!==detailVersion)return;
         const first=rows[0];
         title.textContent=filter.artist?first?.artist_name||words('Artists'):
-          filter.release?first?.title||words('Published releases'):caption||words('Published releases');
+          filter.release?first?.title||words('Published releases'):
+          words(genreNames[filter.genre]||window.indieGenreLabel?.(filter.genre)||'Published releases');
         body.replaceChildren();
-        if(!first) {body.append(elem('p',words('No published releases.')));return;}
+        if(!first) {body.append(elem('p',words(filter.genre?'No published tracks in this genre.':'No published releases.')));return;}
         detail.classList.toggle('catalog-detail',!!(filter.artist||filter.release));
         if(filter.artist)await artistDetail(rows,filter,revision);
         else if(filter.release)releaseDetail(first);
         else appendPage(body,rows,filter,0,()=>revision===detailVersion);
-      } catch {if(revision===detailVersion)error();}
+      } catch {
+        if(revision===detailVersion){
+          body.replaceChildren(elem('p',words('Could not load tracks.')));
+          error();
+        }
+      }
     }
     function readRoute() {
       const queryParams=new URL(location.href).searchParams;
@@ -989,10 +1004,6 @@
     });
     document.addEventListener('indie-language',()=>{
       syncPlayControls();
-      for(const genre of document.querySelectorAll('li.genre[data-genre]')) {
-        const control=genre.querySelector('.catalog-genre-action');
-        if(control)control.setAttribute('aria-label',genre.querySelector('.genre-name').textContent);
-      }
       radioState(radioStatus.dataset.status||'Disconnected');
       if(active==='playlist')renderCollection();
       if(active==='home')void refreshHome();

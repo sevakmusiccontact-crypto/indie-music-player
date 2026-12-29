@@ -35,7 +35,7 @@
   }
   function statusText(value) { return label(statusLabels[value] || value); }
 
-  window.createIndieWorkspaces = function ({client, getUser, openAuth, openPassword, showView, openProfile, mainAudio}) {
+  window.createIndieWorkspaces = function ({client, getUser, openAuth, openPassword, showView, mainAudio}) {
     const view=document.getElementById('workspaceView');
     const title=view.querySelector('h1');
     const logo=view.querySelector('img');
@@ -967,7 +967,6 @@
           const more=node('details',null,{class:'dashboard-nav-more'});
           more.append(node('summary',label('More')), ...tabButtons.slice(4));
           more.open=window.matchMedia('(min-width: 1000px)').matches||choices.findIndex(([id])=>id===section)>=4;
-          shortcuts(more,[['overview','INDIE MUSIC',()=>showView('home',null,true)],['artist','INDIE PROFILE',openProfile]]);
           tabs.append(more);
         }
       }

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="INDIE MUSIC">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>INDIE MUSIC — Your music space</title>
-<link rel="stylesheet" href="assets/brand/site.css?v=navigation-01">
+<link rel="stylesheet" href="assets/brand/site.css?v=genres-01">
 <link rel="stylesheet" href="assets/brand/profile.css?v=beta-02">
 <link rel="stylesheet" href="assets/brand/workspaces.css?v=navigation-01">
 <link rel="stylesheet" href="assets/brand/music-catalog.css?v=platform-01">
@@ -88,7 +88,6 @@
 </div>
 </section>
 <section class="view" id="playlists" aria-labelledby="playlistsTitle">
-<button class="section-link genre-link" type="button" id="leavePlaylists" data-view="home">Back to home</button>
 <h1 id="playlistsTitle" tabindex="-1">All playlists</h1>
 <ul class="playlist-grid" role="list" id="allPlaylists">
 <li><button class="playlist-card" type="button" data-playlist="Indie Hits" data-label="Indie Hits" aria-label="Indie Hits"><span class="playlist-art"><img src="assets/brand/photography/playlist-indie-hits.webp" alt="" loading="lazy" decoding="async"></span></button></li>
@@ -102,7 +101,6 @@
 </ul>
 </section>
 <section class="view" id="playlist" aria-labelledby="playlistTitle">
-<button class="section-link genre-link" type="button" id="leavePlaylist">Back to playlists</button>
 <div class="collection-head">
 <img class="playlist-detail-cover" id="playlistCover" alt="" width="768" height="768">
 <div><h1 id="playlistTitle" tabindex="-1" data-dynamic></h1>
@@ -111,9 +109,7 @@
 <p class="empty playlist-empty" hidden>There are no tracks in this playlist yet.</p>
 </section>
 <section class="view" id="genres" aria-labelledby="genresTitle">
-<button class="section-link genre-link" type="button" id="leaveGenres" data-view="home">Back to home</button>
 <h1 id="genresTitle" tabindex="-1">All genres</h1>
-<p class="subhead">Music by genre is coming soon.</p>
 <ul class="genre-grid genre-catalog" id="allGenres"></ul>
 </section>
 <section class="view profile-view" id="profile" aria-labelledby="profileTitle">
@@ -233,9 +229,6 @@
 </section>
 <section class="view" id="flow" aria-labelledby="flowTitle">
   <div class="flow-glass">
-    <button type="button" id="flowHome" data-view="home" data-label="Back to home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3z"/></svg></button>
-    <button type="button" id="flowProfile" data-label="Profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 7 0 0 1 16 0v2Z"/></svg></button>
-    <button id="flowBack" type="button" data-label="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="flowMenu" type="button" aria-controls="flowSettings" aria-expanded="false" data-label="Choose your starting vibe" aria-label="Choose your starting vibe"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <div id="flowSettings" hidden>
 <div class="section flow-section">
@@ -297,15 +290,15 @@
 
 <!-- Load the Supabase v2 browser library before creating the client. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/brand/site.js?v=navigation-01"></script>
+<script src="assets/brand/site.js?v=genres-01"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
 <script src="assets/brand/workspaces-i18n.js?v=navigation-01"></script>
 <script src="assets/brand/workspace-dashboard.js"></script>
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
-<script src="assets/brand/workspaces.js?v=navigation-01"></script>
-<script src="assets/brand/music-catalog-i18n.js?v=beta-02"></script>
-<script src="assets/brand/music-catalog.js?v=navigation-01"></script>
-<script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
+<script src="assets/brand/workspaces.js?v=genres-01"></script>
+<script src="assets/brand/music-catalog-i18n.js?v=genres-01"></script>
+<script src="assets/brand/music-catalog.js?v=genres-01"></script>
+<script type="module" src="assets/brand/genres.js?v=genres-01"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
 const current=document.getElementById('current'),duration=document.getElementById('duration'),toast=document.getElementById('toast');
@@ -497,8 +490,6 @@ function backSection(){
   }finally{returning=false;}
 }
 document.getElementById('sectionBack').onclick=backSection;
-document.getElementById('flowBack').onclick=backSection;
-document.getElementById('flowProfile').onclick=()=>document.getElementById('accountButton').click();
 document.querySelectorAll('.brand-page-head img,.profile-brand-logo').forEach(logo=>{
   logo.setAttribute('role','button');
   logo.tabIndex=0;
@@ -516,9 +507,7 @@ navButtons.forEach(button=>button.addEventListener('click',()=>{
   else showView(button.dataset.view,button,true);
   if(button.dataset.view==='search')input.focus();
   if(button.id==='openPlaylists')document.getElementById('playlistsTitle').focus();
-  if(button.id==='leavePlaylists')document.getElementById('openPlaylists').focus();
   if(button.id==='openGenres')document.getElementById('genresTitle').focus();
-  if(button.id==='leaveGenres')document.getElementById('openGenres').focus();
 }));
 const playlistTitle=document.getElementById('playlistTitle');
 const playlistCover=document.getElementById('playlistCover');
@@ -541,10 +530,6 @@ for(const button of playlistButtons){
     musicCatalog.openCollection(button.dataset.playlist);
   });
 }
-document.getElementById('leavePlaylist').addEventListener('click',()=>{
-  showView(activePlaylist?.closest('#allPlaylists')?'playlists':'home',null,false);
-  activePlaylist?.focus();
-});
 function syncPlaylistsLanguage(){
   for(const button of playlistButtons){
     button.querySelector('.playlist-caption').textContent=t(button.dataset.playlist);
@@ -621,7 +606,7 @@ musicCatalog=window.createIndieCatalog({
 });
 const workspaces=window.createIndieWorkspaces({
   client:supabaseClient,getUser:()=>user,openPassword:()=>{setMode('change');open();},openAuth:()=>$('accountButton').click(),showView,
-  openProfile:()=>showProfile(), mainAudio:audio,
+  mainAudio:audio,
 });
 const avatarEditor=window.createProfileAvatarEditor({
   client:supabaseClient,

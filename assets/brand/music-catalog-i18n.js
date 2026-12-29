@@ -1,4 +1,10 @@
 Object.assign(window.indieWorkspaceCopy,{
+ 'No published tracks in this genre.':['В этом жанре пока нет опубликованных треков.','Aucun titre publié dans ce genre.','No hay canciones publicadas en este género.'],
+ 'Acoustic / Folk':['Акустика / Фолк','Acoustique / Folk','Acústica / Folk'],
+ 'Jazz / Blues':['Джаз / Блюз','Jazz / Blues','Jazz / Blues'],
+ 'Rock / Alternative':['Рок / Альтернатива','Rock / Alternatif','Rock / Alternativa'],
+ 'Indie':['Инди','Indé','Indie'],
+ 'Dance':['Танцевальная музыка','Dance','Música de baile'],
  'Tracks count':['Треков','Titres','Canciones'],
  'Loading tracks…':['Загрузка треков…','Chargement des titres…','Cargando canciones…'],
  'Could not load tracks.':['Не удалось загрузить треки.','Impossible de charger les titres.','No se pudieron cargar las canciones.'],

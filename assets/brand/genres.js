@@ -54,18 +54,32 @@ for (const [list, entries] of lists) {
 
     const caption = document.createElement('span');
     caption.className = 'genre-name';
-    captions.push({ caption, labels });
-    item.append(image, caption);
+    captions.push({ caption, labels, slug });
+    const action=document.createElement('button');
+    action.type='button';
+    action.className='catalog-genre-action';
+    action.onclick=()=>window.indieOpenGenre(slug);
+    item.append(image, caption, action);
     list.append(item);
   }
 }
 
+const compactNames={
+  ru:{classical:'Классика','dance-edm':'Дэнс / EDM','indie-alternative':'Инди / Альт.',latin:'Латина'},
+  fr:{soundtrack:'B. O.'},
+  es:{'indie-alternative':'Indie / Alt.'}
+};
+const compact=matchMedia('(max-width: 760px)');
 function localizeGenres() {
   const language = document.documentElement.lang;
-  for (const { caption, labels } of captions) {
-    caption.textContent = labels[language] ?? labels.en;
+  for (const { caption, labels, slug } of captions) {
+    const full=labels[language] ?? labels.en;
+    caption.textContent=compact.matches&&caption.closest('#allGenres')?compactNames[language]?.[slug]||full:full;
+    caption.nextElementSibling.setAttribute('aria-label',full);
   }
 }
 
+window.indieGenreLabel=slug=>genresBySlug.get(slug)?.labels[document.documentElement.lang]??genresBySlug.get(slug)?.labels.en;
 localizeGenres();
 document.addEventListener('indie-language', localizeGenres);
+compact.addEventListener('change',localizeGenres);
