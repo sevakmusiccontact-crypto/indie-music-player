@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="INDIE MUSIC">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>INDIE MUSIC — Your music space</title>
-<link rel="stylesheet" href="assets/brand/site.css?v=platform-01">
+<link rel="stylesheet" href="assets/brand/site.css?v=navigation-01">
 <link rel="stylesheet" href="assets/brand/profile.css?v=beta-02">
-<link rel="stylesheet" href="assets/brand/workspaces.css?v=platform-01">
+<link rel="stylesheet" href="assets/brand/workspaces.css?v=navigation-01">
 <link rel="stylesheet" href="assets/brand/music-catalog.css?v=platform-01">
 </head>
 <body>
@@ -36,6 +36,10 @@
 </aside>
 <main>
 <div class="topbar">
+<div class="section-navigation" hidden>
+  <button type="button" id="sectionBack" data-label="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button type="button" id="sectionHome" data-view="home" data-label="Back to home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3z"/></svg></button>
+</div>
 <div class="mobile-logo" role="button" data-view="home" tabindex="0"><img src="assets/brand/logos/indie-music-light.webp" width="720" height="475" alt="INDIE MUSIC"></div>
 <div class="search"><input id="searchInput" type="search" placeholder="Search tracks, artists, albums..." aria-label="Search music" data-label="Search music"></div>
 <select class="language" id="language" aria-label="Language" data-label="Language">
@@ -191,23 +195,19 @@
 <div class="catalog-layout" id="publishedArtists" data-dynamic hidden></div>
 </section>
 <section class="view brand-page" id="rank" aria-labelledby="rankTitle">
-  <button type="button" class="section-link" data-view="home">Back to home</button>
-  <div class="brand-page-head"><img src="assets/brand/logos/indie-rank.webp" alt=""><h1 id="rankTitle">INDIE RANK</h1></div>
+    <div class="brand-page-head"><img src="assets/brand/logos/indie-rank.webp" alt=""><h1 id="rankTitle">INDIE RANK</h1></div>
   <div class="brand-page-body" data-dynamic></div>
 </section>
 <section class="view brand-page" id="connect" aria-labelledby="connectTitle">
-  <button type="button" class="section-link" data-view="home">Back to home</button>
-  <div class="brand-page-head"><img src="assets/brand/logos/indie-connect.webp" alt=""><h1 id="connectTitle">INDIE CONNECT</h1></div>
+    <div class="brand-page-head"><img src="assets/brand/logos/indie-connect.webp" alt=""><h1 id="connectTitle">INDIE CONNECT</h1></div>
   <div class="brand-page-body" data-dynamic></div>
 </section>
 <section class="view brand-page" id="analytics" aria-labelledby="analyticsTitle">
-  <button type="button" class="section-link" data-view="home">Back to home</button>
-  <div class="brand-page-head"><img src="assets/brand/logos/indie-analytics.webp" alt=""><h1 id="analyticsTitle">INDIE ANALYTICS</h1></div>
+    <div class="brand-page-head"><img src="assets/brand/logos/indie-analytics.webp" alt=""><h1 id="analyticsTitle">INDIE ANALYTICS</h1></div>
   <div class="brand-page-body" data-dynamic></div>
 </section>
 <section class="view brand-page" id="premium" aria-labelledby="premiumTitle">
-  <button type="button" class="section-link" data-view="home">Back to home</button>
-  <div class="brand-page-head"><img src="assets/brand/logos/indie-premium.webp" alt=""><h1 id="premiumTitle">INDIE PREMIUM</h1></div>
+    <div class="brand-page-head"><img src="assets/brand/logos/indie-premium.webp" alt=""><h1 id="premiumTitle">INDIE PREMIUM</h1></div>
   <div class="brand-page-body" data-dynamic></div>
 </section>
 <section class="view" id="radio" aria-labelledby="oneName">
@@ -233,7 +233,9 @@
 </section>
 <section class="view" id="flow" aria-labelledby="flowTitle">
   <div class="flow-glass">
-    <button id="flowBack" type="button" data-view="home" data-label="Back to home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="flowHome" data-view="home" data-label="Back to home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3z"/></svg></button>
+    <button type="button" id="flowProfile" data-label="Profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 7 0 0 1 16 0v2Z"/></svg></button>
+    <button id="flowBack" type="button" data-label="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="flowMenu" type="button" aria-controls="flowSettings" aria-expanded="false" data-label="Choose your starting vibe" aria-label="Choose your starting vibe"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <div id="flowSettings" hidden>
 <div class="section flow-section">
@@ -295,14 +297,14 @@
 
 <!-- Load the Supabase v2 browser library before creating the client. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/brand/site.js?v=one-01"></script>
+<script src="assets/brand/site.js?v=navigation-01"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
-<script src="assets/brand/workspaces-i18n.js?v=platform-01"></script>
+<script src="assets/brand/workspaces-i18n.js?v=navigation-01"></script>
 <script src="assets/brand/workspace-dashboard.js"></script>
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
-<script src="assets/brand/workspaces.js?v=platform-01"></script>
+<script src="assets/brand/workspaces.js?v=navigation-01"></script>
 <script src="assets/brand/music-catalog-i18n.js?v=beta-02"></script>
-<script src="assets/brand/music-catalog.js?v=platform-01"></script>
+<script src="assets/brand/music-catalog.js?v=navigation-01"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -440,7 +442,17 @@ document.getElementById('like').addEventListener('click',e=>{if(musicCatalog?.is
 function renderLibrary(){const box=document.getElementById('libraryResults');box.innerHTML=liked?'<div class="track-card"><img src="cover.jpg" alt=""><div class="track-meta"><b>Айда</b><small>SEVAK · Single</small></div><button class="track-play" id="likedPlay" >▶</button></div>':'<div class="empty">Your liked tracks will appear here. Tap the ♡ button in the player to save a track.</div>';const b=document.getElementById('likedPlay');if(b)b.onclick=toggleFeatured;localize(box);syncPlay()}
 const views=[...document.querySelectorAll('.view')];
 const navButtons=[...document.querySelectorAll('[data-view]')];
+const viewHistory=[];
+let returning=false;
 function showView(id, source, scroll){
+  const current=views.find(view=>view.classList.contains('active'));
+  if(id==='home')viewHistory.length=0;
+  else if(!returning&&current&&(current.id!==id||id==='catalogView')){
+    viewHistory.push({id:current.id,screen:current.dataset.dashboard,detail:current.id==='catalogView'?musicCatalog?.detailRoute():null});
+    if(viewHistory.length>30)viewHistory.shift();
+  }
+  document.querySelector('.section-navigation').hidden=id==='home';
+  document.body.classList.toggle('inside-section',id!=='home');
   navButtons.forEach(button=>{
     const active=button.dataset.view===id && (id!=='library'||Boolean(button.dataset.favorites!==undefined)===Boolean(source?.dataset.favorites!==undefined));
     button.classList.toggle('active',active);
@@ -474,6 +486,27 @@ function showView(id, source, scroll){
   if(scroll)window.scrollTo(0,0);
   document.dispatchEvent(new CustomEvent('indie-view',{detail:id}));
 }
+function backSection(){
+  const previous=viewHistory.pop();
+  returning=true;
+  try{
+    if(previous?.id==='workspaceView'&&previous.screen&&user)void workspaces.open(previous.screen);
+    else if(previous?.id==='profile'&&user)showProfile();
+    else if(previous?.id==='catalogView'&&previous.detail)musicCatalog.restoreDetail(previous.detail);
+    else showView(previous?.id==='workspaceView'||previous?.id==='profile'||previous?.id==='catalogView'?'home':previous?.id||'home',null,true);
+  }finally{returning=false;}
+}
+document.getElementById('sectionBack').onclick=backSection;
+document.getElementById('flowBack').onclick=backSection;
+document.getElementById('flowProfile').onclick=()=>document.getElementById('accountButton').click();
+document.querySelectorAll('.brand-page-head img,.profile-brand-logo').forEach(logo=>{
+  logo.setAttribute('role','button');
+  logo.tabIndex=0;
+  logo.dataset.label='Back to home';
+  logo.setAttribute('aria-label',t('Back to home'));
+  logo.onclick=()=>showView('home',null,true);
+  logo.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}};
+});
 const input=document.getElementById('searchInput'),results=document.getElementById('searchResults');
 document.querySelectorAll('.logo,.mobile-logo').forEach(logo=>logo.addEventListener('keydown',event=>{
   if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}

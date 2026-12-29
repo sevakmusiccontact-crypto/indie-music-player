@@ -213,3 +213,12 @@ Object.assign(window.indieWorkspaceCopy,{
   'No analytics available for this account.':['Для этого аккаунта аналитика недоступна.','Aucune statistique disponible pour ce compte.','No hay estadísticas disponibles para esta cuenta.'],
   'Log in':['Войти','Se connecter','Iniciar sesión']
 });
+
+Object.assign(window.indieWorkspaceCopy,{
+  'Release period':['Период публикации','Période de sortie','Periodo de publicación'],
+  'Last 7 days':['7 дней','7 derniers jours','Últimos 7 días'],
+  'Last 30 days':['30 дней','30 derniers jours','Últimos 30 días'],
+  'Last 90 days':['90 дней','90 derniers jours','Últimos 90 días'],
+  'Published releases':['Опубликованные релизы','Sorties publiées','Lanzamientos publicados'],
+  'No releases in this period.':['За этот период релизов нет.','Aucune sortie sur cette période.','No hay lanzamientos en este periodo.']
+});

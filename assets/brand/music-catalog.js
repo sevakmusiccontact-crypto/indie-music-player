@@ -830,11 +830,11 @@
         if(url.href!==location.href)history.pushState(null,'',url);
       }
       body.querySelector('dialog[open]')?.close();
-      currentDetail=params;
       detail.classList.remove('catalog-detail');
       title.textContent=words('Published releases');
       body.replaceChildren();
       showView('catalogView',null,true);
+      currentDetail=params;
       title.focus();
       return renderDetail();
     }
@@ -1119,7 +1119,7 @@
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&radio)void syncRadio();});
     radioState('Disconnected');
     syncQueue();
-    return {isRadio:()=>!!radio,playFeatured,openCollection,cancelPending,identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,openLibrary,toggleFlow,
+    return {detailRoute:()=>currentDetail,restoreDetail:openDetail,isRadio:()=>!!radio,playFeatured,openCollection,cancelPending,identityChanged,toggleFavorite,moveTrack,resume,resetPlayback,openLibrary,toggleFlow,
       mediaInfo:()=>playing?{title:playing.track.title,artist:playing.row.artist_name,album:playing.row.title}:null,
       isFlowActive:()=>flowActive, isFlowPlaying:()=>!audio.paused&&flowItem().track.id===(playing?.track.id??null),
       isEnabled:()=>enabled, isCatalogTrack:()=>!!playing};

@@ -39,6 +39,16 @@
     const view=document.getElementById('workspaceView');
     const title=view.querySelector('h1');
     const logo=view.querySelector('img');
+    function homeLogo(image){
+      image.setAttribute('role','button');
+      image.dataset.label='Back to home';
+      image.setAttribute('aria-label',document.getElementById('sectionHome').getAttribute('aria-label'));
+      image.tabIndex=0;
+      image.onclick=()=>showView('home',null,true);
+      image.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();image.click();}};
+      return image;
+    }
+    homeLogo(logo);
     const tabs=view.querySelector('.workspace-tabs');
     const panel=view.querySelector('.workspace-content');
     const banner=view.querySelector('.workspace-banner');
@@ -951,7 +961,7 @@
       });
       tabs.replaceChildren();
       if(['admin','studio'].includes(current)) {
-        tabs.append(node('img',null,{src:workspaceLogo(current),alt:'',class:'dashboard-nav-brand'}));
+        tabs.append(homeLogo(node('img',null,{src:workspaceLogo(current),alt:'',class:'dashboard-nav-brand'})));
         tabs.append(...(current==='studio'?tabButtons:tabButtons.slice(0,4)));
         if(current==='admin') {
           const more=node('details',null,{class:'dashboard-nav-more'});
@@ -1050,6 +1060,92 @@
       }
     });
     let pageRevision=0;
+    async function renderAnalytics(body,valid){
+      const [rights,artists]=await Promise.all([rpc('indie_my_access'),rpc('indie_my_artists')]);
+      if(!valid())return;
+      const scopes=artists.map(artist=>({id:artist.id,name:artist.artist_name,artist}));
+      if(rights.admin_rank)scopes.unshift({id:'platform',name:'INDIE MUSIC'});
+      if(!scopes.length){body.replaceChildren(node('p',label('No analytics available for this account.')));return;}
+      const filters=node('div',null,{class:'analytics-filters'});
+      const select=field(filters,'Artist','select');
+      options(select,scopes.map(scope=>[scope.id,scope.name]));
+      const period=field(filters,'Release period','select');
+      options(period,[7,30,90].map(days=>[String(days),label('Last '+days+' days')]));
+      period.value='30';
+      const summary=node('div',null,{class:'analytics-summary'});
+      const chart=node('section',null,{class:'analytics-chart'});
+      body.replaceChildren(filters,summary,chart);
+      let request=0;
+      const load=async()=>{
+        const token=++request;
+        const current=()=>valid()&&token===request;
+        const scope=scopes.find(item=>item.id===select.value);
+        const heading=node('div',null,{class:'dashboard-artist'});
+        if(scope.artist)heading.append(artistPortrait(scope.artist));
+        heading.append(node('h2',scope.name));
+        summary.replaceChildren(heading);
+        chart.replaceChildren(node('p',label('Waiting for data…')));
+        try{
+          const data=scope.artist?await rpc('indie_managed_artist_stats',{target:scope.id}):
+            await Promise.all([rpc('indie_listen_stats',{artist:null}),rpc('indie_admin_overview')])
+              .then(([listens,overview])=>({...listens,published:overview.published}));
+          if(!current())return;
+          const metrics=[['Qualified listens (30 days)',data.listens,'play'],['Unique listeners (30 days)',data.listeners,'headphones']];
+          if(scope.artist)metrics.push(['Followers',data.followers,'users']);
+          metrics.push(['Published',data.published,'releases']);
+          stats(summary,metrics.filter(([,value])=>Number.isFinite(value)));
+          const releases=[];
+          const earliest=Date.now()-90*86400000;
+          for(let offset=0;offset<=10000;offset+=24){
+            const rows=await rpc('indie_catalog',{...(scope.artist?{artist:scope.id}:{}),page_offset:offset});
+            if(!current())return;
+            releases.push(...rows);
+            if(rows.length<24||Date.parse(rows.at(-1).published_at)<earliest)break;
+            if(offset===9984)throw new Error('Incomplete catalog');
+          }
+          period.onchange=()=>drawReleases(chart,releases,Number(period.value));
+          period.onchange();
+        }catch(error){if(current())chart.replaceChildren(node('p',label(errorMessage(error))));}
+      };
+      select.onchange=()=>{period.onchange=null;void load();};
+      await load();
+    }
+    function drawReleases(chart,rows,days){
+      const locale=document.documentElement.lang;
+      const today=new Date();
+      const start=Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate())-(days-1)*86400000;
+      const groups=Array.from({length:days===90?13:days===30?10:7},()=>[]);
+      const step=days===90?7:days===30?3:1;
+      for(const row of rows){
+        const date=Date.parse(row.published_at);
+        if(date>=start&&date<=today.getTime())groups[Math.floor((date-start)/(86400000*step))].push(row);
+      }
+      const title=node('h3',label('Published releases')+' · '+label('Last '+days+' days'));
+      chart.replaceChildren(title);
+      const maximum=Math.max(...groups.map(group=>group.length));
+      if(!maximum){chart.append(node('p',label('No releases in this period.')));return;}
+      const graph=node('div',null,{class:'analytics-bars'});
+      const result=node('div',null,{class:'analytics-result','aria-live':'polite'});
+      const format=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'});
+      const controls=groups.map((group,index)=>{
+        const from=start+index*step*86400000;
+        const to=Math.min(today.getTime(),from+(step-1)*86400000);
+        const caption=format.format(from)+(step===1?'':' – '+format.format(to));
+        const control=button('',()=>{
+          controls.forEach(item=>item.setAttribute('aria-pressed',String(item===control)));
+          result.replaceChildren(node('strong',caption+' · '+group.length));
+          for(const row of group)result.append(node('p',row.title+' · '+row.artist_name));
+        });
+        control.setAttribute('aria-label',caption+' · '+group.length);
+        const bar=node('span',null,{class:'analytics-bar'});
+        bar.style.height=(group.length/maximum*100)+'%';
+        control.append(bar);
+        graph.append(control);
+        return control;
+      });
+      chart.append(graph,result);
+      controls[groups.findLastIndex(group=>group.length)].click();
+    }
     async function renderBrandPage(){
       const revision=++pageRevision;
       const page=document.querySelector('.brand-page.active');
@@ -1080,25 +1176,7 @@
           body.append(button('Reports and support',()=>void open('support')));
           return;
         }
-        const rights=await rpc('indie_my_access');
-        if(!valid())return;
-        const artists=await rpc('indie_my_artists');
-        if(!valid())return;
-        body.replaceChildren();
-        if(!artists.length&&!rights.admin_rank){message('No analytics available for this account.');return;}
-        if(rights.admin_rank){
-          const data=await rpc('indie_listen_stats',{artist:null});
-          if(!valid())return;
-          body.append(node('h2','INDIE MUSIC'));
-          stats(body,[['Qualified listens (30 days)',data.listens,'play'],['Unique listeners (30 days)',data.listeners,'users']]);
-        }
-        for(const artist of artists){
-          const data=await rpc('indie_managed_artist_stats',{target:artist.id});
-          if(!valid())return;
-          body.append(node('h2',artist.artist_name));
-          stats(body,[['Qualified listens (30 days)',data.listens,'play'],['Unique listeners (30 days)',data.listeners,'users'],
-            ['Followers',data.followers,'users'],['Published',data.published,'releases']]);
-        }
+        await renderAnalytics(body,valid);
       }catch(error){if(valid())message(errorMessage(error));}
     }
     document.addEventListener('indie-view',renderBrandPage);
@@ -1107,6 +1185,6 @@
       void renderBrandPage();
       if(requestedScreen&&getUser())void open(requestedScreen);
     }
-    return {refreshAccess,reset,resume};
+    return {open,refreshAccess,reset,resume};
   };
 })();
