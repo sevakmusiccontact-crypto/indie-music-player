@@ -418,3 +418,33 @@
 .workspace-view .studio-release-track { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:7px 0; }
 .studio-release-track strong { flex:1 1 8rem; min-width:0; }
 .studio-release-track audio { width:100%; }
+
+#workspaceView[data-dashboard="admin"] .workspace-tabs button {
+  overflow-wrap:normal; word-break:normal; hyphens:none; white-space:normal;
+  text-wrap:balance; min-width:0; max-width:100%; line-height:1.25;
+}
+#workspaceView[data-dashboard="admin"] .workspace-tabs svg { flex:none; }
+@media(max-width:520px) {
+  #workspaceView[data-dashboard="admin"] .workspace-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #workspaceView[data-dashboard="admin"] .dashboard-nav-more button { width:100%; flex-direction:row; justify-content:flex-start; padding:9px; }
+}
+.one-rights {
+  padding:clamp(14px,2vw,24px); border:1px solid white; border-radius:24px;
+  background:radial-gradient(ellipse at 80% 10%,#d7b9ff66,transparent 68%),linear-gradient(145deg,#fff9,#ece1fbba);
+  box-shadow:var(--dash-shadow); backdrop-filter:blur(16px);
+}
+.one-rights h2 { margin:0; letter-spacing:.04em; color:#563084; }
+.one-rights .workspace-entry {
+  background:linear-gradient(130deg,#ffffffdb,#e4d7f8a6); border:1px solid #fff;
+  border-radius:20px; padding:18px; margin:14px 0; box-shadow:0 8px 24px #45276c17,inset 0 2px 4px #fff;
+}
+.one-rights details,.one-rights summary { width:100%; }
+.one-rights summary { color:#632aa4; font-weight:700; cursor:pointer; padding:10px 0; }
+.one-rights .workspace-actions { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.one-rights .workspace-actions label { min-width:0; }
+.one-rights .workspace-actions label:has(textarea),.one-rights .workspace-actions label:has([type=checkbox]) { grid-column:1/-1; }
+.one-rights .workspace-actions label:has([type=checkbox]) { display:flex; align-items:center; gap:10px; }
+.one-rights .workspace-actions input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:#7332b8; }
+.one-rights .workspace-actions input:not([type=checkbox]),.one-rights textarea { width:100%; min-width:0; border:1px solid white; background:#ffffffb8; border-radius:14px; padding:12px; font:inherit; }
+.one-rights .workspace-actions button { min-height:44px; border-radius:22px; }
+@media(max-width:760px){.one-rights .workspace-actions { grid-template-columns:minmax(0,1fr); }}

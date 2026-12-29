@@ -194,3 +194,22 @@ Object.assign(window.indieWorkspaceCopy,{
   'Disconnected':['Отключено','Déconnecté','Desconectado'],
   'Off air':['Эфир недоступен','Hors antenne','Fuera del aire']
 });
+
+Object.assign(window.indieWorkspaceCopy,{
+  'Tap to listen':['Нажмите для подключения','Appuyez pour écouter','Pulsa para escuchar'],
+  'Perpetual':['Бессрочно','Sans échéance','Sin vencimiento'],
+  'Granted':['Разрешено','Autorisé','Autorizado'],
+  'Revoked':['Отозвано','Révoqué','Revocado'],
+  'Expired':['Срок истёк','Expiré','Caducado'],
+  'I confirm perpetual broadcast rights':['Подтверждаю бессрочные права на вещание','Je confirme les droits de diffusion sans échéance','Confirmo los derechos de emisión sin vencimiento'],
+  'Grant perpetual permission?':['Выдать бессрочное разрешение?','Autoriser sans échéance ?','¿Autorizar sin vencimiento?'],
+  'Perpetual broadcast permission granted':['Бессрочное разрешение на вещание','Diffusion autorisée sans échéance','Emisión autorizada sin vencimiento']
+});
+
+Object.assign(window.indieWorkspaceCopy,{
+  'No public ranking is available yet.':['Публичный рейтинг пока недоступен.','Le classement public n’est pas encore disponible.','La clasificación pública aún no está disponible.'],
+  'No paid plans are available.':['Платных тарифов нет.','Aucune offre payante disponible.','No hay planes de pago disponibles.'],
+  'Sign in to view your data.':['Войдите, чтобы увидеть свои данные.','Connectez-vous pour voir vos données.','Inicia sesión para ver tus datos.'],
+  'No analytics available for this account.':['Для этого аккаунта аналитика недоступна.','Aucune statistique disponible pour ce compte.','No hay estadísticas disponibles para esta cuenta.'],
+  'Log in':['Войти','Se connecter','Iniciar sesión']
+});

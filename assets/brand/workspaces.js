@@ -44,6 +44,7 @@
     const banner=view.querySelector('.workspace-banner');
     const status=view.querySelector('[role=status]');
     const adminLink=document.getElementById('workspaceAdmin');
+    const adminBrand=document.getElementById('adminBrand');
     const studioLink=document.getElementById('profileStudio');
     const membership=document.getElementById('profileMembership');
     const securityLink=document.getElementById('workspaceSecurity');
@@ -167,13 +168,14 @@
         if(authenticated!==getUser()?.id)return null;
         access=value;
         adminLink.hidden=!value.roles.some(role=>['owner','administrator','moderator'].includes(role));
+        adminBrand.hidden=adminLink.hidden;
         paintMembership();
         showLink(supportLink,true);
         return value;
       } catch {
         if(authenticated===getUser()?.id) {
           access=null;
-          adminLink.hidden=true;
+          adminLink.hidden=adminBrand.hidden=true;
           paintMembership();
         }
         return null;
@@ -193,6 +195,7 @@
       item.append(box);
     }
     const auditLabels={
+      'radio.grant_perpetual':'Perpetual broadcast permission granted',
       'radio.grant':'Broadcast permission granted','radio.revoke':'Broadcast permission revoked',
       'role.granted':'Role granted','role.revoked':'Role revoked','owner.bootstrapped':'Owner assigned',
       'owner.artist_enabled':'Artist profile access enabled','artist.verification_changed':'Artist verification updated',
@@ -305,32 +308,49 @@
       const records=await rpc('indie_one_admin');
       const factors=unwrap(await client.auth.mfa.listFactors()).totp.filter(f=>f.status==='verified');
       const userId=getUser()?.id;
-      target.append(node('p',label('Only worldwide permissions can go on air.')));
+      const rights=node('section',null,{class:'one-rights'});
+      target.append(rights);
+      target=rights;
+      target.append(node('h2','INDIE ONE'),node('p',label('Only worldwide permissions can go on air.')));
       if(!records.length)target.append(node('p',label('No records yet.')));
       if(!factors.length)target.append(button('Confirm two-factor authentication',()=>void open('security')));
       for(const row of records){
         const item=entry(target,row.title,row.artist);
-        if(row.basis)item.append(node('p',[row.territory,dateText(row.expires_at),row.basis].join(' · ')));
+        if(row.basis){
+          const term=row.expires_at?dateText(row.expires_at):label('Perpetual');
+          const status=row.revoked_at?'Revoked':row.expires_at&&Date.parse(row.expires_at)<=Date.now()?'Expired':'Granted';
+          item.append(node('p',[label(status),row.territory,term,row.basis].join(' · ')));
+        }
         if(!factors.length)continue;
         const details=node('details');
         details.append(node('summary',label('Broadcast rights')));
         const panel=node('form',null,{class:'workspace-actions'});
         const proof=field(panel,'Broadcast rights basis','textarea',{minlength:8,maxlength:1000});
         const territory=field(panel,'Territory','text',{placeholder:'WORLD / FR',maxlength:5});
+        const perpetual=field(panel,'I confirm perpetual broadcast rights','checkbox');
         const expiry=field(panel,'Expires (UTC)','datetime-local');
+        perpetual.onchange=()=>{
+          expiry.disabled=perpetual.checked;
+          expiry.parentElement.hidden=perpetual.checked;
+          if(perpetual.checked)expiry.value='';
+        };
         const code=field(panel,'Authenticator code','text',{inputmode:'numeric',autocomplete:'one-time-code',maxlength:6});
         const apply=operation=>action(async()=>{
           const args={target:row.id,operation};
           if(operation==='grant'){
             const end=Date.parse(expiry.value+'Z');
-            if(proof.value.trim().length<8||!(/^(WORLD|[A-Z]{2})$/).test(territory.value.trim().toUpperCase())||!(end>Date.now()))
+            if(proof.value.trim().length<8||!(/^(WORLD|[A-Z]{2})$/).test(territory.value.trim().toUpperCase())||(!perpetual.checked&&!(end>Date.now())))
               throw {code:'radio_input'};
-            Object.assign(args,{basis:proof.value.trim(),territory:territory.value.trim().toUpperCase(),expires_at:new Date(end).toISOString()});
+            Object.assign(args,{basis:proof.value.trim(),territory:territory.value.trim().toUpperCase()});
+            if(perpetual.checked)args.operation='grant_perpetual';
+            else args.expires_at=new Date(end).toISOString();
           }
           const value=code.value.trim();
           code.value='';
           if(!/^\d{6}$/.test(value))throw {code:'founder_totp'};
-          if(!confirm(label(operation==='grant'?'Grant broadcast permission?':'Revoke broadcast permission?')))return;
+          const confirmation=args.operation==='grant_perpetual'?'Grant perpetual permission?':
+            operation==='grant'?'Grant broadcast permission?':'Revoke broadcast permission?';
+          if(!confirm(label(confirmation)))return;
           const result=await client.auth.mfa.challengeAndVerify({factorId:factors[0].id,code:value});
           if(result.error)throw {code:'founder_totp'};
           if(userId===getUser()?.id&&details.isConnected)await rpc('indie_one_manage',args);
@@ -959,6 +979,7 @@
       }
     }
     async function open(screen) {
+      if(screen==='admin'&&(!getUser()||adminLink.hidden))return;
       if(!getUser()) { requestedScreen=screen; openAuth(); return; }
       requestedScreen=null;
       active=screen;
@@ -990,6 +1011,7 @@
     }
     function reset(keepDestination = false) {
       generation++;
+      void renderBrandPage();
       if(!keepDestination)requestedScreen=null;
       active=access=null;
       editingRelease=null;
@@ -998,14 +1020,14 @@
       stopPreviews();
       panel.replaceChildren();
       tabs.replaceChildren();
-      adminLink.hidden=true;
+      adminLink.hidden=adminBrand.hidden=true;
       paintMembership();
       showLink(supportLink,false);
     }
 
     document.getElementById('openStudio').onclick=()=>void open('studio');
     studioLink.onclick=()=>void open('studio');
-    adminLink.onclick=()=>void open('admin');
+    adminBrand.onclick=adminLink.onclick=()=>void open('admin');
     securityLink.onclick=()=>void open('security');
     supportLink.onclick=()=>void open('support');
     document.addEventListener('indie-view',event=>{
@@ -1027,7 +1049,62 @@
         void render();
       }
     });
+    let pageRevision=0;
+    async function renderBrandPage(){
+      const revision=++pageRevision;
+      const page=document.querySelector('.brand-page.active');
+      if(!page)return;
+      const body=page.querySelector('.brand-page-body');
+      const owner=getUser()?.id;
+      const valid=()=>revision===pageRevision&&owner===getUser()?.id&&page.classList.contains('active');
+      const message=text=>body.replaceChildren(node('p',label(text)));
+      if(page.id==='rank'){message('No public ranking is available yet.');return;}
+      if(page.id==='premium'){message('No paid plans are available.');return;}
+      if(!owner){
+        message('Sign in to view your data.');
+        body.append(button('Log in',openAuth,true));
+        return;
+      }
+      message('Waiting for data…');
+      try{
+        if(page.id==='connect'){
+          const follows=unwrap(await client.from('artist_follows').select('artist_id,artists(artist_name)')
+            .eq('user_id',owner).order('created_at',{ascending:false}));
+          if(!valid())return;
+          body.replaceChildren(node('h2',label('Followed artists')));
+          if(!follows.length)empty(body);
+          for(const follow of follows){
+            const name=follow.artists?.artist_name;
+            if(name)body.append(button(name,()=>window.indieOpenArtist(follow.artist_id)));
+          }
+          body.append(button('Reports and support',()=>void open('support')));
+          return;
+        }
+        const rights=await rpc('indie_my_access');
+        if(!valid())return;
+        const artists=await rpc('indie_my_artists');
+        if(!valid())return;
+        body.replaceChildren();
+        if(!artists.length&&!rights.admin_rank){message('No analytics available for this account.');return;}
+        if(rights.admin_rank){
+          const data=await rpc('indie_listen_stats',{artist:null});
+          if(!valid())return;
+          body.append(node('h2','INDIE MUSIC'));
+          stats(body,[['Qualified listens (30 days)',data.listens,'play'],['Unique listeners (30 days)',data.listeners,'users']]);
+        }
+        for(const artist of artists){
+          const data=await rpc('indie_managed_artist_stats',{target:artist.id});
+          if(!valid())return;
+          body.append(node('h2',artist.artist_name));
+          stats(body,[['Qualified listens (30 days)',data.listens,'play'],['Unique listeners (30 days)',data.listeners,'users'],
+            ['Followers',data.followers,'users'],['Published',data.published,'releases']]);
+        }
+      }catch(error){if(valid())message(errorMessage(error));}
+    }
+    document.addEventListener('indie-view',renderBrandPage);
+    document.addEventListener('indie-language',renderBrandPage);
     function resume() {
+      void renderBrandPage();
       if(requestedScreen&&getUser())void open(requestedScreen);
     }
     return {refreshAccess,reset,resume};

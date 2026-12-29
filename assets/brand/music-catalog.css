@@ -155,3 +155,22 @@
 #collectionTracks .catalog-song { display:grid; grid-template-columns:40px minmax(0,1fr) 44px; }
 #collectionTracks small { display:block; color:#615575; overflow-wrap:anywhere; }
 #collectionTracks button { height:44px; background:#7c3aed; border-radius:50%; color:white; border:0; }
+
+#publishedHome .catalog-layout {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr)); gap:12px;
+}
+#publishedHome .catalog-tile { width:100%; max-width:160px; padding:5px; border-radius:14px; }
+#publishedHome .catalog-tile button:not(.catalog-play) { line-height:1.2; white-space:normal; overflow-wrap:anywhere; }
+#publishedHome .catalog-tile button:nth-child(2) { font-size:14px; }
+#publishedHome .catalog-tile button:nth-child(3) { font-size:12px; }
+#publishedHome .catalog-tile .catalog-play { width:34px; height:34px; min-height:34px; min-width:34px; margin:4px; padding:0; }
+@media(max-width:760px){
+  #publishedHome .catalog-layout { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  #publishedHome .catalog-tile { padding:3px; border-radius:11px; }
+  #publishedHome .catalog-tile .catalog-play { width:30px; height:30px; min-height:30px; min-width:30px; margin:3px; }
+  #publishedHome .catalog-tile button:nth-child(2) { font-size:clamp(11px,3vw,14px); }
+  #publishedHome .catalog-tile button:nth-child(3) { font-size:clamp(10px,2.8vw,13px); }
+}
+@media(max-width:355px){
+  #publishedHome .catalog-layout { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

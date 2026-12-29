@@ -11,17 +11,17 @@
 <meta name="apple-mobile-web-app-title" content="INDIE MUSIC">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>INDIE MUSIC — Your music space</title>
-<link rel="stylesheet" href="assets/brand/site.css?v=one-01">
+<link rel="stylesheet" href="assets/brand/site.css?v=platform-01">
 <link rel="stylesheet" href="assets/brand/profile.css?v=beta-02">
-<link rel="stylesheet" href="assets/brand/workspaces.css?v=compact-catalog-1">
-<link rel="stylesheet" href="assets/brand/music-catalog.css?v=beta-02">
+<link rel="stylesheet" href="assets/brand/workspaces.css?v=platform-01">
+<link rel="stylesheet" href="assets/brand/music-catalog.css?v=platform-01">
 </head>
 <body>
 <div class="beta-launch" aria-hidden="true"><img src="assets/brand/logos/indie-music-light.webp" alt=""></div>
 <div class="app">
 <div class="layout">
 <aside class="sidebar">
-<div class="logo"><img src="assets/brand/logos/indie-music-light.webp" width="720" height="475" alt="INDIE MUSIC"></div>
+<div class="logo" role="button" data-view="home" tabindex="0"><img src="assets/brand/logos/indie-music-light.webp" width="720" height="475" alt="INDIE MUSIC"></div>
 
 <nav class="nav" aria-label="Navigation" data-label="Navigation">
 <button class="active" data-view="home"><span class="ico">⌂</span><span>Home</span></button>
@@ -36,7 +36,7 @@
 </aside>
 <main>
 <div class="topbar">
-<div class="mobile-logo"><img src="assets/brand/logos/indie-music-light.webp" width="720" height="475" alt="INDIE MUSIC"></div>
+<div class="mobile-logo" role="button" data-view="home" tabindex="0"><img src="assets/brand/logos/indie-music-light.webp" width="720" height="475" alt="INDIE MUSIC"></div>
 <div class="search"><input id="searchInput" type="search" placeholder="Search tracks, artists, albums..." aria-label="Search music" data-label="Search music"></div>
 <select class="language" id="language" aria-label="Language" data-label="Language">
 <option value="en" aria-label="English">EN</option><option value="ru" aria-label="Русский">RU</option>
@@ -55,7 +55,7 @@
 <button class="shortcut" type="button" data-view="flow"><img src="assets/brand/logos/indie-flow.webp" alt="INDIE FLOW" decoding="async"></button>
 <button class="shortcut" type="button" data-view="radio"><img src="assets/brand/logos/indie-radio.webp" alt="INDIE RADIO" decoding="async"></button>
 <button class="shortcut" type="button" id="openStudio"><img src="assets/brand/logos/indie-studio-transparent.svg" alt="INDIE STUDIO" decoding="async"></button>
-<button class="shortcut" type="button" data-coming-soon><img src="assets/brand/logos/indie-rank.webp" alt="INDIE RANK" decoding="async"></button>
+<button class="shortcut" type="button" data-view="rank"><img src="assets/brand/logos/indie-rank.webp" alt="INDIE RANK" decoding="async"></button>
 </div>
 <section class="section" id="publishedHome" hidden>
 <div class="section-head"><h2>New releases</h2></div>
@@ -75,7 +75,12 @@
 </div>
 <ul class="genre-grid" id="featuredGenres"></ul>
 </section>
-<section class="section" aria-label="Coming soon" data-label="Coming soon"><div class="brand-grid"><figure><img src="assets/brand/logos/indie-connect.webp" alt="INDIE CONNECT" loading="lazy" width="960" height="640"><figcaption class="coming">Coming soon</figcaption></figure><figure><img src="assets/brand/logos/indie-analytics.webp" alt="INDIE ANALYTICS" loading="lazy" width="960" height="640"><figcaption class="coming">Coming soon</figcaption></figure><figure><img src="assets/brand/logos/indie-premium.webp" alt="INDIE PREMIUM" loading="lazy" width="960" height="640"><figcaption class="coming">Coming soon</figcaption></figure><figure hidden id="adminBrand"><img src="assets/brand/logos/indie-admin-transparent.png" alt="INDIE ADMIN" loading="lazy" width="960" height="640"><figcaption class="coming">Coming soon</figcaption></figure></div></section>
+<section class="section"><div class="brand-grid">
+<button class="shortcut" type="button" data-view="connect"><img src="assets/brand/logos/indie-connect.webp" alt="INDIE CONNECT" loading="lazy"></button>
+<button class="shortcut" type="button" data-view="analytics"><img src="assets/brand/logos/indie-analytics.webp" alt="INDIE ANALYTICS" loading="lazy"></button>
+<button class="shortcut" type="button" data-view="premium"><img src="assets/brand/logos/indie-premium.webp" alt="INDIE PREMIUM" loading="lazy"></button>
+<button class="shortcut" type="button" id="adminBrand" hidden><img src="assets/brand/logos/indie-admin-transparent.png" alt="INDIE ADMIN" loading="lazy"></button>
+</div></section>
 </div>
 </section>
 <section class="view" id="playlists" aria-labelledby="playlistsTitle">
@@ -185,6 +190,26 @@
 <div class="empty" style="margin-top:18px">More artist profiles are coming soon.</div>
 <div class="catalog-layout" id="publishedArtists" data-dynamic hidden></div>
 </section>
+<section class="view brand-page" id="rank" aria-labelledby="rankTitle">
+  <button type="button" class="section-link" data-view="home">Back to home</button>
+  <div class="brand-page-head"><img src="assets/brand/logos/indie-rank.webp" alt=""><h1 id="rankTitle">INDIE RANK</h1></div>
+  <div class="brand-page-body" data-dynamic></div>
+</section>
+<section class="view brand-page" id="connect" aria-labelledby="connectTitle">
+  <button type="button" class="section-link" data-view="home">Back to home</button>
+  <div class="brand-page-head"><img src="assets/brand/logos/indie-connect.webp" alt=""><h1 id="connectTitle">INDIE CONNECT</h1></div>
+  <div class="brand-page-body" data-dynamic></div>
+</section>
+<section class="view brand-page" id="analytics" aria-labelledby="analyticsTitle">
+  <button type="button" class="section-link" data-view="home">Back to home</button>
+  <div class="brand-page-head"><img src="assets/brand/logos/indie-analytics.webp" alt=""><h1 id="analyticsTitle">INDIE ANALYTICS</h1></div>
+  <div class="brand-page-body" data-dynamic></div>
+</section>
+<section class="view brand-page" id="premium" aria-labelledby="premiumTitle">
+  <button type="button" class="section-link" data-view="home">Back to home</button>
+  <div class="brand-page-head"><img src="assets/brand/logos/indie-premium.webp" alt=""><h1 id="premiumTitle">INDIE PREMIUM</h1></div>
+  <div class="brand-page-body" data-dynamic></div>
+</section>
 <section class="view" id="radio" aria-labelledby="oneName">
   <canvas id="oneWaves" aria-hidden="true"></canvas>
   <div class="one-header">
@@ -272,12 +297,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/brand/site.js?v=one-01"></script>
 <script src="assets/brand/profile-avatar.js?v=2"></script>
-<script src="assets/brand/workspaces-i18n.js?v=one-01"></script>
+<script src="assets/brand/workspaces-i18n.js?v=platform-01"></script>
 <script src="assets/brand/workspace-dashboard.js"></script>
 <script src="assets/brand/release-wizard.js?v=multi-artist-1"></script>
-<script src="assets/brand/workspaces.js?v=one-01"></script>
+<script src="assets/brand/workspaces.js?v=platform-01"></script>
 <script src="assets/brand/music-catalog-i18n.js?v=beta-02"></script>
-<script src="assets/brand/music-catalog.js?v=one-01"></script>
+<script src="assets/brand/music-catalog.js?v=platform-01"></script>
 <script type="module" src="assets/brand/genres.js?v=frosted-glass-1"></script>
 <script>
 const audio=document.getElementById('audio'),play=document.getElementById('play'),seek=document.getElementById('seek');
@@ -285,9 +310,6 @@ const current=document.getElementById('current'),duration=document.getElementByI
 let liked=false,repeatOn=false,toastTimer,musicCatalog;
 const fmt=s=>{if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
 function notify(message){toast.textContent=t(message);toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2200)}
-document.querySelectorAll('[data-coming-soon]').forEach(button=>{
-  button.addEventListener('click',()=>notify('This section is coming soon.'));
-});
 function syncPlay(){
   play.classList.toggle('is-playing',!audio.paused);
   play.setAttribute('aria-label',t(audio.paused?'Play':'Pause'));
@@ -453,6 +475,9 @@ function showView(id, source, scroll){
   document.dispatchEvent(new CustomEvent('indie-view',{detail:id}));
 }
 const input=document.getElementById('searchInput'),results=document.getElementById('searchResults');
+document.querySelectorAll('.logo,.mobile-logo').forEach(logo=>logo.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}
+}));
 navButtons.forEach(button=>button.addEventListener('click',()=>{
   if(button.dataset.favorites!==undefined&&musicCatalog)musicCatalog.openLibrary('favorites');
   else showView(button.dataset.view,button,true);

@@ -188,8 +188,8 @@
     function radioState(status){
       radioStatus.dataset.status=status;
       radioStatus.textContent=words(status);
-      radioButton.querySelector('span').textContent=words(radio?'Disconnect':'Connect');
-      radioButton.setAttribute('aria-pressed',String(!!radio));
+      radioButton.querySelector('span').textContent=words(radio&&!radio.blocked?'Disconnect':'Connect');
+      radioButton.setAttribute('aria-pressed',String(!!radio&&!radio.blocked));
       document.getElementById('radioArtist').querySelector('span').textContent=words('Artist page');
       document.body.classList.toggle('radio-playing',!!radio);
       document.body.classList.toggle('radio-live',status==='ON AIR'&&!audio.paused);
@@ -975,7 +975,9 @@
         for(const key of parameters)url.searchParams.delete(key);
         if(url.href!==location.href)history.replaceState(null,'',url);
       }
+      const enteringRadio=event.detail==='radio'&&active!=='radio';
       active=event.detail;
+      if(enteringRadio&&!radio&&loggedIn())connectRadio();
       syncPlayControls();
       if(active==='home'||active==='artists'||active==='flow')void refreshHome();
       if(active==='library')void renderLibrary();
@@ -1005,13 +1007,14 @@
       if(active==='search')void refreshSearch();
     },45000);
     void refreshHome();
+    window.indieOpenArtist=artist=>openDetail({artist});
     function openLibrary(mode) {
       libraryMode=mode;
       showView('library',mode==='favorites'?document.querySelector('.nav [data-favorites]'):null,true);
     }
     // The server selects the track. Local monotonic time only measures elapsed time.
     function radioRetry(){
-      if(!radio)return;
+      if(!radio||radio.blocked)return;
       clearTimeout(radio.timer);
       radio.request++;
       audio.pause();
@@ -1019,7 +1022,7 @@
       if(navigator.onLine!==false)radio.timer=setTimeout(syncRadio,10000);
     }
     async function syncRadio(){
-      if(!radio)return;
+      if(!radio||radio.blocked)return;
       const session=radio;
       const request=++session.request;
       const current=()=>radio===session&&session.request===request&&getUser()?.id===session.owner;
@@ -1032,7 +1035,7 @@
         if(result.state==='off_air'){resetPlayback();radioState('Off air');return;}
         if(result.state==='transition'){
           audio.pause();
-          session.timer=setTimeout(syncRadio,1500);
+          session.timer=setTimeout(syncRadio,800);
           return;
         }
         const received=performance.now();
@@ -1044,6 +1047,7 @@
         const offset=()=>Math.max(0,(server-start+performance.now()-received)/1000);
         const nextCheck=Math.min(30000,end-server,Math.max(1000,result.ttl*1000-4000));
         session.timer=setTimeout(syncRadio,nextCheck);
+        session.offset=offset;
         if(session.slot===result.starts_at&&playing?.track.id===result.track_id&&
           !audio.error&&!audio.ended&&performance.now()<session.expires-3000){
           if(Math.abs(audio.currentTime-offset())>1)audio.currentTime=offset();
@@ -1071,26 +1075,45 @@
         await deadline(audio.play());
       }catch(failure){
         if(!current())return;
-        if(failure.name==='NotAllowedError'||[401,403].includes(failure.context?.status)){
+        if(failure.name==='NotAllowedError'){
+          clearTimeout(session.timer);
+          session.blocked=true;
+          radioState('Tap to listen');
+          return;
+        }
+        if([401,403].includes(failure.context?.status)){
           resetPlayback();error('Playback could not start. Press Play to retry.');
         }else radioRetry();
       }
     }
-    radioButton.onclick=()=>{
-      if(radio){resetPlayback();return;}
+    function connectRadio(){
       if(!loggedIn()){openAuth();return;}
       resetPlayback();
       radio={owner:getUser().id,request:0};
       audio.loop=false;
       radioState('Connecting');
       void syncRadio();
+    }
+    radioButton.onclick=()=>{
+      if(radio?.blocked){
+        const session=radio;
+        session.blocked=false;
+        radioState('Connecting');
+        // Play inside the user gesture before any asynchronous network operation.
+        if(performance.now()>=session.expires||audio.error){void syncRadio();return;}
+        if(audio.readyState>=1&&session.offset()<audio.duration)audio.currentTime=session.offset();
+        audio.play().then(()=>{if(radio===session)void syncRadio();}).catch(()=>{
+          if(radio===session){session.blocked=true;radioState('Tap to listen');}
+        });
+      }else if(radio)resetPlayback();
+      else connectRadio();
     };
     document.getElementById('radioArtist').onclick=()=>{if(radio&&playing)void openDetail({artist:playing.row.artist_id});};
     audio.addEventListener('playing',()=>{if(radio&&!audio.paused)radioState('ON AIR');});
     for(const event of ['waiting','ended','emptied'])audio.addEventListener(event,()=>{
-      if(radio)radioState('Connecting');
+      if(radio&&!radio.blocked)radioState('Connecting');
     });
-    audio.addEventListener('pause',()=>{if(radio)radioState('Reconnecting');});
+    audio.addEventListener('pause',()=>{if(radio&&!radio.blocked)radioState('Reconnecting');});
     window.addEventListener('offline',radioRetry);
     window.addEventListener('online',()=>{if(radio)void syncRadio();});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&radio)void syncRadio();});

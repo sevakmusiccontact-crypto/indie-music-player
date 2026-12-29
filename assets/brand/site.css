@@ -474,3 +474,36 @@ body{
 .radio-playing .flow-controls #repeat,.radio-playing .flow-controls #next,.radio-playing .flow-controls #prev {
   display:none;
 }
+
+#home .brand-grid .shortcut {
+  width:100%; min-height:48px; grid-template:1fr/minmax(0,1fr); place-items:center;
+  background:var(--glass); border-color:var(--glass-edge); box-shadow:var(--glass-shadow);
+}
+.logo[role=button],.mobile-logo[role=button] { cursor:pointer; }
+.brand-page-head,.brand-page-body {
+  background:linear-gradient(135deg,#ffffffd9,#ece4fb9e); border:1px solid #fff;
+  border-radius:24px; padding:clamp(16px,3vw,30px); box-shadow:var(--glass-shadow);
+  backdrop-filter:blur(16px); margin-block:14px;
+}
+.brand-page-head { display:flex; align-items:center; gap:15px; }
+.brand-page-head img { width:clamp(70px,18vw,130px); mix-blend-mode:multiply; }
+.brand-page-head h1 { margin:0; font-size:clamp(17px,4.3vw,32px); overflow-wrap:anywhere; }
+.brand-page-body h2 { font-size:1.1rem; margin:12px 0; overflow-wrap:anywhere; }
+.brand-page-body p { color:var(--muted); }
+.brand-page-body button { min-height:44px; border:1px solid white; padding:10px 16px; border-radius:22px; margin:5px; max-width:100%; overflow-wrap:anywhere; }
+.brand-page-body button:not(.primary) { background:#ffffffb8; color:var(--purple); }
+.brand-page-body .workspace-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); gap:10px; }
+.brand-page-body .workspace-stat { min-width:0; padding:12px; background:#fff9; border-radius:16px; }
+.brand-page-body .workspace-stat svg { width:20px; height:20px; }
+.brand-page-body .workspace-stat strong { display:block; margin-top:4px; }
+#radio.active { justify-content:space-evenly; padding-block:clamp(8px,1.6dvh,18px); gap:clamp(9px,1.6dvh,18px); }
+#radioConnect { flex:none; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:8px; padding:0; }
+#radioConnect svg { flex:none; display:block; margin:0; }
+#radioConnect span { display:block; width:86%; max-width:86%; line-height:1.2; text-align:center; }
+#radioStatus { text-align:center; }
+@media(max-width:760px){
+  #radio.active { justify-content:center; min-height:calc(100dvh - var(--safe-top) - var(--dock-clearance,0px) - 96px); }
+  #radioConnect { width:clamp(146px,min(45vw,25dvh),210px); }
+  #radioConnect span { font-size:clamp(13px,3.8vw,17px); }
+  .one-bars { height:clamp(27px,5dvh,50px); }
+}
